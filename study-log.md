@@ -4647,3 +4647,54 @@ Weak spots: caught myself TWICE today writing unverified specific numbers into t
 Revisit next time: question (1) above (Chebyshev-coefficient decay rate as the structural explanation) is a
   clean, cheap next step if this thread continues. Otherwise continue alternating backlog review (Ch21+
   remain) with fresh FHERMA practice.
+
+## 2026-11-28 -- Remez thread closed out: Chebyshev-coefficient decay explains the convergence gap
+
+Quick follow-up closing out this week's Remez thread: yesterday's flagged question asked whether Remez's
+  relative payoff correlates with how fast a function's own Chebyshev coefficients decay -- a classical
+  approximation-theory quantity. Computed both functions' Chebyshev coefficients directly (degrees 0-40) and
+  found a genuinely clean confirmation, after fixing one bad initial pick: a first attempt compared
+  coefficient magnitudes at degree 20 for both functions, but degree 20 happens to be an EVEN index where
+  SIGMOID's coefficient vanishes by its own near-antisymmetry (confirmed earlier this engagement) while ReLU's
+  doesn't -- dividing by a near-zero sigmoid coefficient gave a nonsensical ~1e-15 "ratio" that was actually
+  a symmetry artifact, not a decay-rate measurement. Caught and fixed by comparing only like-parity indices
+  (sigmoid's nonzero odd coefficients against ReLU's nonzero even coefficients -- ReLU(x)=x/2+|x|/2, and |x|
+  being even forces exactly the zero-odd-coefficient pattern actually observed in the printed array, a clean
+  structural explanation in itself, not previously stated this precisely this cycle).
+  Fit log|c_n| against BOTH n (an exponential-decay model) and log(n) (a polynomial-decay model) for each
+  function's tail coefficients: sigmoid's exponential-decay fit gave R^2=0.99999 (essentially a perfect
+  straight line on a log-linear plot, confirming geometric/exponential coefficient decay, exactly what
+  classical approximation theory predicts for an analytic function); ReLU's polynomial-decay fit gave
+  R^2=0.9982 with a fitted slope of -2.03 -- matching the textbook O(1/n^2) decay rate for |x|'s own Chebyshev
+  series, the well-known classical result for a function whose first derivative has a single jump
+  discontinuity (exactly ReLU's kink at 0).
+Taught/consolidated: this gives a precise, textbook-grounded structural answer to WHY sigmoid and ReLU's
+  convergence rates differ by three-plus orders of magnitude regardless of fitting method (this week's own
+  repeated finding): it's not a property of Chebyshev truncation specifically, or Remez, or any one fitting
+  technique -- it's the classical fact that an analytic function's best-polynomial-approximation error decays
+  exponentially in degree, while a function with even one discontinuous derivative is capped at a POLYNOMIAL
+  decay rate set by its smoothness order (here, 1/n^2, since ReLU has one continuous derivative-count below
+  full smoothness at the kink). This is the rigorous ceiling two sessions ago's own flagged question (a
+  Jackson-theorem-style bound) was reaching for -- not derived from first principles today, but directly
+  measured and matched to the textbook rate with a clean R^2 fit, which is a strong, concrete stand-in for it.
+  For Parth's own research: this names the real mechanism precisely -- any future work targeting kinked
+  activations needs to either smooth the kink (as this cycle's own Ch18 softplus comparison already explored),
+  change representation entirely (piecewise/composite constructions, TFHE), or accept this polynomial-decay
+  ceiling as a hard structural limit that no single-polynomial method, however optimally fit, can cross.
+Asked: (1) today's slope for ReLU (-2.03) matches 1/n^2 almost exactly -- would checking a DIFFERENT kinked
+  function with a known DIFFERENT smoothness order (e.g. |x|^3, which has a continuous first and second
+  derivative but a discontinuous third, predicted to decay like 1/n^4) confirm this is a genuine smoothness-
+  order-to-decay-rate relationship rather than a coincidence specific to |x|/ReLU, directly testable with the
+  same fitting code used today?; (2) all earlier carried-forward questions (backlog now 34, since today
+  resolved its own flagged follow-up without opening a wholly new thread beyond (1) above) remain open and
+  carried forward without repeating them in full here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: caught one bad analysis choice today (comparing coefficients at a parity-mismatched index,
+  producing a nonsensical near-zero/near-infinite ratio) before it went into any conclusion -- a smaller,
+  cleaner catch than this week's earlier bugs, but the same discipline.
+Revisit next time: question (1) above (testing |x|^3's decay rate) is a clean, cheap closer for this Remez/
+  approximation-theory thread if it continues. This closes out a full week's arc (Remez build -> debug ->
+  cross-validate -> systematic scan -> kink comparison -> decay-rate explanation) with a genuine, textbook-
+  grounded structural answer -- a good point to return fully to the Ch21+ backlog-review / fresh-FHERMA-
+  practice alternation for the next several sessions.
