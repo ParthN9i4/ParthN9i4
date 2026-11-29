@@ -4698,3 +4698,45 @@ Revisit next time: question (1) above (testing |x|^3's decay rate) is a clean, c
   cross-validate -> systematic scan -> kink comparison -> decay-rate explanation) with a genuine, textbook-
   grounded structural answer -- a good point to return fully to the Ch21+ backlog-review / fresh-FHERMA-
   practice alternation for the next several sessions.
+
+## 2026-11-29 -- Backlog-review session 7: Ch22's accumulator-formula constant, generalized exactly
+
+Returning fully to backlog review per the plan logged after closing out the Remez thread, moving into Ch21+
+  (untouched by either prior review pass). Picked Ch22 Q1 -- a precise, cleanly computable question.
+Finding: the original session asked whether Fact 22.2's "+8" constant (accumulator bits = ceil(log2(k))+8
+  for 4-bit weights/activations) is a fixed number specific to 4-bit operands, or scales with bit-width (e.g.
+  +16 for 8-bit). Computed directly: for w-bit x w-bit unsigned multiplication, the maximum product is
+  (2^w-1)^2, and the number of bits needed to represent that exactly is ceil(log2((2^w-1)^2+1)). Tested every
+  w from 2 to 12: the answer is EXACTLY 2*w in every single case, no exceptions (w=2->4, w=3->6, w=4->8,
+  w=8->16, w=12->24, etc.) -- a clean mathematical fact (since (2^w-1)^2 = 2^(2w) - 2^(w+1) + 1, which always
+  sits strictly between 2^(2w-1) and 2^(2w), requiring exactly 2w bits for any w>=1). This fully and precisely
+  answers the original question: the "+8" in Fact 22.2 is specifically the w=4 case of a more general rule,
+  accumulator bits = ceil(log2(k)) + 2*w, and an 8-bit-weight/8-bit-activation network's formula genuinely is
+  ceil(log2(k))+16, exactly doubling as the original question's first hypothesis guessed -- not some more
+  complex, non-linear dependence on bit-width.
+  A useful, concrete consequence worth stating precisely: at w=8, the formula already equals 16 bits at k=1
+  (ceil(log2(1))=0, so 0+16=16) -- meaning an 8-bit network's accumulator needs to be wider than a standard
+  16-bit integer from the VERY FIRST multiply-accumulate, before any fan-in accumulation at all, in sharp
+  contrast to the 4-bit case (which comfortably fits 16 bits up through k=255, per this cycle's own earlier
+  exact-boundary finding). Bit-width doubling doesn't just double the accumulator cost at any fixed k -- it
+  moves the entire regime into "needs a wider-than-uint16 accumulator unconditionally," a qualitatively
+  different engineering situation, not merely a proportionally bigger version of the 4-bit case.
+Taught/consolidated: Fact 22.2's formula generalizes cleanly and exactly -- "2*(operand bit-width) +
+  ceil(log2(fan-in))" -- with no hidden nonlinearity or special-casing needed. This is a precise, directly
+  useful number for anyone (including Parth, if TFHE/Concrete-ML quantization bit-width choices become
+  relevant to his own research) choosing operand bit-width for a TFHE-deployed quantized network: doubling
+  bit-width isn't a modest tightening of the accumulator budget, it's a full doubling of the FIXED cost
+  component, decoupled entirely from how wide the network's layers are.
+Asked: (1) today's clean "2w" result assumed UNSIGNED w-bit operands (matching Concrete-ML's typical
+  quantization convention) -- does the same exact-doubling pattern hold for SIGNED w-bit operands (range
+  -2^(w-1) to 2^(w-1)-1), where the product's sign handling could plausibly introduce an off-by-one or
+  different constant, checkable with the same small script adapted for signed ranges?; (2) all earlier
+  carried-forward questions (backlog now 33, since today resolved cleanly without opening more than question
+  (1) above) remain open and carried forward without repeating them in full here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: none newly surfaced -- today's result was clean and exact across the entire tested range with no
+  bugs or surprises, a welcome contrast to several bug-hunting sessions earlier this week.
+Revisit next time: question (1) above (the signed-operand variant) is a quick, cheap closer if this specific
+  thread continues. Otherwise continue alternating backlog review (Ch22's own richer-STE-demo follow-up,
+  Ch23+ remain) with fresh FHERMA practice.
