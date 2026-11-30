@@ -4740,3 +4740,52 @@ Weak spots: none newly surfaced -- today's result was clean and exact across the
 Revisit next time: question (1) above (the signed-operand variant) is a quick, cheap closer if this specific
   thread continues. Otherwise continue alternating backlog review (Ch22's own richer-STE-demo follow-up,
   Ch23+ remain) with fresh FHERMA practice.
+
+## 2026-11-30 -- FHERMA practice session 9: encrypted mean/variance, a second statistical-function archetype
+
+Fresh practice session (not backlog review), returning to the alternating plan. Built a new mock FHERMA
+  challenge for the "statistical functions" category (tier4 README) -- mean and variance, a genuinely
+  different instance of this category from session 4's sorting network, since it exercises Ch13's rotate-
+  and-sum reduction plus a small, exactly-countable multiplicative depth, rather than a comparator chain
+  with no depth concept at all.
+Challenge: given an encrypted length-16 packed vector x, compute encrypted mean=sum(x)/n and
+  var=mean(x^2)-mean(x)^2, entirely under real CKKS (TenSEAL) without ever decrypting an intermediate value.
+Exercise/findings:
+  - Mean: decrypted to -0.127544 vs true -0.127544 (error 6.21e-9) using TenSEAL's own `.sum()` (rotate-and-
+    sum under the hood, per Ch13) followed by a plaintext-scalar multiply by 1/n.
+  - Variance: decrypted to 2.788746 vs true 2.788744 (error 2.25e-6) -- correct to the precision CKKS's own
+    approximate arithmetic allows.
+  - Bisected the exact minimal multiplicative-level count needed (at N=16384, so the 438-bit security
+    ceiling wouldn't block testing larger chains before levels did, after an N=8192 attempt hit exactly that
+    wall first and had to be corrected): 2 levels succeeds, 1 level fails with "scale out of bounds." This
+    matches a hand-count exactly: x^2 (1 level) then scale-by-1/n (a second level, confirmed earlier this
+    week that TenSEAL's plaintext-scalar multiply always consumes a level) for the mean_x2 path; mean*mean
+    needs its own squaring (also landing at level 2, computed independently along the plain-mean path) --
+    both paths meet at level 2 for the final subtraction, so 2 is the genuine minimum, not a guess.
+  - Confirmed rotation keys are load-bearing by removing them (same check pattern as session 5's matmul):
+    `.sum()` failed outright with "the current context doesn't hold a Galois keys" when
+    `generate_galois_keys()` was skipped.
+Taught/consolidated: this challenge's cost shape sits genuinely between the two extremes this phase has
+  already covered -- real rotation-key cost (like session 5's matrix-op archetype) COMBINED with a small,
+  precisely-countable multiplicative depth (like session 2's activation archetype), rather than either one
+  alone. For a real FHERMA submission, this specific combination (rotation keys needed, but only 2 levels of
+  depth, cheap compared to a real activation fit) is a genuinely easy, low-cost challenge type once both
+  pieces are correctly budgeted -- worth naming as its own small archetype rather than assuming every
+  non-trivial statistical function inherits either pure archetype's cost profile wholesale.
+Asked: (1) today's variance computation used `mean_x2 - mean*mean` (the "naive" one-pass variance formula,
+  known in plaintext numerics to have a catastrophic-cancellation risk when the mean is large relative to the
+  spread) -- does that same numerical-stability concern apply under CKKS's own approximate arithmetic, and
+  would a two-pass formula (subtract the mean from each element first, then square and average) measurably
+  reduce error here, checkable by implementing it (it costs at least one MORE multiplicative level, since
+  the mean must be broadcast-subtracted from the whole vector before squaring, so it's a real depth-vs-
+  stability tradeoff worth quantifying rather than assuming either way)?; (2) all earlier carried-forward
+  questions (backlog now 33, unchanged net since today both resolved cleanly and raised one new question
+  above) remain open and carried forward without repeating them in full here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: none newly surfaced -- today's one real correction (the N=8192 security-ceiling wall blocking the
+  level bisection before levels themselves did) was caught and fixed cleanly by switching to N=16384, and
+  the final bisected level count matched a hand-count exactly on the first correct attempt.
+Revisit next time: question (1) above (one-pass vs two-pass variance stability under CKKS) is a clean, cheap
+  follow-up if this specific challenge is revisited. Otherwise continue alternating backlog review (Ch23+
+  remain) with fresh FHERMA practice.
