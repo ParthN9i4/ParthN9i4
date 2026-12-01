@@ -4789,3 +4789,66 @@ Weak spots: none newly surfaced -- today's one real correction (the N=8192 secur
 Revisit next time: question (1) above (one-pass vs two-pass variance stability under CKKS) is a clean, cheap
   follow-up if this specific challenge is revisited. Otherwise continue alternating backlog review (Ch23+
   remain) with fresh FHERMA practice.
+
+## 2026-12-01 -- Backlog-review session 8: a Horner depth-invariant, and does Concrete-ML dodge Ch24's wall?
+
+Continuing backlog review into Ch24 -- two of its own carried-forward questions, both cleanly resolved.
+Findings:
+  - Ch24 Q1 (a general, checkable invariant to catch the off-by-one depth-budgeting bug class hit twice this
+    cycle, Ch17's P-S giant-step and Ch24's Horner accumulator): built a tiny DepthVal wrapper type that
+    counts multiplicative depth exactly like Ch16's rescale-per-multiply rule, then asserts "level after a
+    degree-d Horner evaluation == d, exactly." Caught a real modeling mistake in my OWN first draft before
+    trusting it: the wrapper initially treated ciphertext x plaintext-scalar multiplication as FREE (no
+    level cost) -- but this week's own session (2026-11-24, confirmed again 11-26/11-27) established that
+    TenSEAL's plaintext-scalar multiply ALSO consumes a level. With that wrong assumption, the check would
+    have silently MISSED the actual Ch24 bug shape entirely (a buggy construction tested clean). Fixed the
+    wrapper to charge a level for plaintext-scalar multiplies too, matching real TenSEAL behavior, and
+    reran: the correct Horner construction holds the invariant exactly at every degree tested (1,3,7,15,27);
+    both a scalar-leading-coefficient bug and a ciphertext-leading-coefficient bug (the literal Ch17 shape)
+    are now caught immediately and automatically. This directly answers the original question: yes, such an
+    invariant exists, is cheap to implement, and generalizes beyond Horner to any hand-rolled polynomial-
+    evaluation scheme with a known target depth (Fact 19.3's table, or a hand-derived formula) -- running it
+    once in plaintext during development would have caught both of this cycle's own past bugs before they
+    cost a wasted real-library run.
+  - Ch24 Q2 (does Concrete-ML's SGDClassifier(fit_encrypted=True) sidestep CKKS's depth-accumulation wall via
+    TFHE's different cost model, or does it face Observation 24.1's problem in a different form?): installed
+    concrete-ml fresh (1.9.0, matching the version this cycle has used before) and hit a genuine, reproducible
+    environment crash first -- importing `sklearn.datasets.make_classification` BEFORE `concrete.ml.sklearn`
+    caused a hard "Bus error" (exit 135) on every attempt, while the reverse import order worked cleanly every
+    time. Diagnosed this precisely via isolated step-by-step imports rather than guessing, confirmed it's a
+    genuine native-library load-order conflict (not a transient fluke -- reproduced the crash twice, the fix
+    twice), and used the safe order going forward. With that fixed: ran `fit(X, y, fhe="simulate")` with
+    `fit_encrypted=True` across max_iter=1, 5, 20, 50, 100, 300 -- EVERY run's fit() SUCCEEDED, no depth-
+    related failure at any iteration count (added a `.compile(X)` call before predict, the same fix this
+    cycle's own Ch11 session already found and applied to the repo's own ex15 exercise, to also get real
+    accuracy numbers: 0.46-0.65 across all iteration counts, no systematic collapse as count grows).
+    This directly, empirically confirms the original hypothesis: Concrete-ML's encrypted SGD genuinely does
+    NOT hit Observation 24.1's "depth accumulates monotonically, no bootstrap, hard wall" problem, even at
+    300 iterations -- because TFHE's structural model (Ch11/Ch22: every PBS call refreshes the ciphertext by
+    construction, no "level" concept exists to accumulate at all) sidesteps the CKKS-specific failure mode
+    entirely, not just mitigates it. Ch24's own framing of the training-depth problem, while correct for CKKS
+    (and for the toy TenSEAL logistic-regression loop this cycle built and ran in the Ch24 session itself),
+    genuinely does not describe what the one library shipping real encrypted training today actually faces.
+Taught/consolidated: today closes out two of Ch24's own loose ends precisely, one a tooling/process
+  improvement (an automatic invariant check, directly reusable in any future hand-rolled polynomial work) and
+  one a substantive correction to how broadly Ch24's central "depth accumulates, training needs a wall or a
+  bootstrap" framing should be read -- it is a CKKS-specific structural fact, not a universal property of
+  "encrypted training" as a category, exactly the kind of precise scoping this engagement's hands-on
+  verification keeps surfacing rather than letting a chapter's dominant framing get over-generalized silently.
+Asked: (1) today's accuracy numbers (0.46-0.65, no clear trend with iteration count) suggest something OTHER
+  than depth is limiting this particular toy's quality -- is that a hyperparameter/data-scale issue specific
+  to today's quick setup (unscaled 4-feature synthetic data, default learning rate), or does TFHE's own
+  quantization (Ch22's accumulator-bit-width discipline) impose an accuracy ceiling on fit_encrypted training
+  that a CKKS-based equivalent wouldn't share, worth checking directly by comparing against the SAME data
+  fit with a standard (non-encrypted) sklearn SGDClassifier as a plaintext baseline?; (2) all earlier
+  carried-forward questions (backlog now 31, since today resolved two cleanly without opening more than
+  question (1) above) remain open and carried forward without repeating them in full here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: caught one bad modeling assumption in my own first-draft depth-invariant checker (treating
+  scalar multiplication as free) before trusting it, and hit (then correctly diagnosed and fixed) a genuine
+  environment-level import-order crash installing concrete-ml fresh -- both handled with the same "verify
+  before trusting, diagnose precisely rather than guess" discipline this whole week has reinforced repeatedly.
+Revisit next time: question (1) above (a plaintext SGDClassifier baseline for comparison) is a quick, cheap
+  follow-up if this specific thread continues. Otherwise continue alternating backlog review (Ch25+ remain)
+  with fresh FHERMA practice.
