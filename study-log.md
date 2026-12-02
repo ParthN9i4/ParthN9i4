@@ -4852,3 +4852,71 @@ Weak spots: caught one bad modeling assumption in my own first-draft depth-invar
 Revisit next time: question (1) above (a plaintext SGDClassifier baseline for comparison) is a quick, cheap
   follow-up if this specific thread continues. Otherwise continue alternating backlog review (Ch25+ remain)
   with fresh FHERMA practice.
+
+## 2026-12-02 -- Quick follow-up + FHERMA practice session 10: encrypted argmax
+
+Quick follow-up first: yesterday's flagged question asked whether the mediocre, non-trending accuracy
+  (0.46-0.65) in the fit_encrypted SGDClassifier test was a TFHE-quantization artifact or something else.
+  Ran a plaintext sklearn SGDClassifier baseline on the identical data across the same max_iter values
+  (1,5,20,50,100,300): 0.535, 0.710, 0.530, 0.565, 0.565, 0.565 -- the SAME mediocre, non-monotonic pattern,
+  with no clear improvement from more iterations even in the plaintext, non-quantized case. This cleanly
+  answers the question: the accuracy ceiling is NOT a TFHE/quantization artifact at all -- it's inherent to
+  this specific quick toy setup (default learning rate, unscaled 4-feature synthetic data, this particular
+  random seed), and the encrypted version is simply tracking an already-mediocre plaintext training process
+  faithfully, not degrading it further. A clean, fully resolved closer for that thread.
+
+Main session: fresh FHERMA practice -- encrypted argmax, a genuinely new primitive this phase hasn't built
+  yet, directly connecting to this cycle's own Ch21 finding (argmax(softmax(z))==argmax(z) lets a real
+  classifier skip the expensive softmax and decrypt raw logits for a client-side argmax) but now attempting
+  the HARDER version: computing argmax ENCRYPTED, end-to-end, without ever decrypting intermediate logits --
+  relevant to any pipeline where the index itself (not just the max value) must stay hidden from the server,
+  or where multiple encrypted vectors need an oblivious per-slot maximum.
+Exercise/findings:
+  - Built an oblivious tournament-reduction argmax over 4 encrypted 6-bit values, using the same
+    compare-and-select primitive as session 4's sorting network (select(cond,a,b)=cond*a+(1-cond)*b) but
+    applied to (value, index) PAIRS rather than swapping values alone -- the loser's index is discarded at
+    each round, not just its value. Compiled and ran with Concrete's fhe.Compiler (the same TFHE framework
+    as sessions 3-4, since CKKS structurally cannot compute argmax at all -- Ch18's non-polynomial barrier
+    applies to argmax exactly as it does to comparison, with no finite-polynomial escape).
+  - Correctness: all 8 test cases (including domain extremes and non-tied cases) matched the true max value
+    exactly. Comparator count for n=4: 3 (a binary tournament, log2(4) rounds) -- strictly fewer than
+    session 4's full n=4 SORT (5 comparators, Knuth-optimal), consistent with argmax being a structurally
+    weaker guarantee than a total order.
+  - The genuinely new finding: argmax's INDEX is only well-defined up to a tie-break convention, and this
+    circuit's own convention was never specified in advance -- checked explicitly rather than assumed. On an
+    all-four-tied input (5,5,5,5), the circuit returned index 3 (not the "leftmost wins" convention a
+    plaintext numpy.argmax default would use). On a partial tie (1,5,5,2) with ties at indices 1 and 2, it
+    returned index 2. Both results are explained precisely by the select() primitive's own structure: `cond
+    = v0 > v1` is FALSE on exact equality (strict inequality), so the ELSE branch -- the structurally LATER
+    operand in each comparison -- wins every tie, giving a consistent "rightmost wins" rule rather than
+    "leftmost wins." This is a real, verified behavior of the specific circuit built today, not a general
+    property of all possible argmax circuits (a `>=` comparison instead of `>` would flip the tie-break the
+    other way) -- but it is exactly the kind of silent, easy-to-miss convention a real FHERMA submission
+    needs to document explicitly rather than assume matches a plaintext reference implementation's default.
+Taught/consolidated: encrypted argmax belongs to the TFHE/comparison family (confirmed structurally, not
+  just by analogy, since Ch18's barrier genuinely rules out any CKKS approach), and its own cost scaling
+  (n-1 comparators via a tournament) is strictly cheaper than sorting's Theta(n log^2 n) for the same n,
+  a clean, direct comparison this phase can now make having built both archetypes concretely. The tie-break
+  finding is a genuinely new, non-obvious lesson for this phase: a real FHERMA argmax submission's
+  correctness spec must pin down its tie-break convention explicitly, since the oblivious circuit's own
+  comparator choice (`>` vs `>=`) silently determines it, and a plaintext reference implementation's
+  "intuitive" leftmost-wins default is not something the circuit arrives at for free.
+Asked: (1) today's tie-break finding depended on `>` specifically (strict) -- would building a second
+  version with `>=` as the comparator confirm the tie-break flips to "leftmost wins" exactly as predicted,
+  making this a fully mechanistically-explained (not just empirically-observed) result, checkable directly
+  by swapping the operator and rerunning the same tie test cases?; (2) all earlier carried-forward questions
+  (backlog now 31, since today's quick follow-up resolved cleanly and this session raised one new question
+  above) remain open and carried forward without repeating them in full here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: none newly surfaced -- today's circuit worked correctly on the first attempt, and the one
+  genuinely surprising result (the tie-break direction) was investigated and precisely explained rather
+  than just reported as an unexplained curiosity.
+Revisit next time: continue alternating backlog review (Ch25+ remain) with fresh FHERMA practice.
+Same-session resolution of question (1): checked immediately rather than deferring -- built a second version
+  of the identical circuit with every `>` replaced by `>=`, recompiled, and reran both tie test cases.
+  Confirmed exactly as predicted: all-tied (5,5,5,5) now returns idx=0, and the partial tie (1,5,5,2) now
+  returns idx=1 -- both flipping cleanly from the strict-`>` circuit's rightmost-wins results to the
+  textbook leftmost-wins convention. This confirms the tie-break finding is fully mechanistically explained,
+  not merely empirically observed: the comparator's strictness (`>` vs `>=`) alone determines which side of
+  a tie the select() primitive keeps, with no other factor involved.
