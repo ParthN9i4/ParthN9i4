@@ -4920,3 +4920,66 @@ Same-session resolution of question (1): checked immediately rather than deferri
   textbook leftmost-wins convention. This confirms the tie-break finding is fully mechanistically explained,
   not merely empirically observed: the comparator's strictness (`>` vs `>=`) alone determines which side of
   a tie the select() primitive keeps, with no other factor involved.
+
+## 2026-12-03 -- Backlog-review session 9: MKHE's real-world O(k^2), and a kink-aware crossover model
+
+Continuing backlog review into Ch25-26, two of their own carried-forward questions.
+Findings:
+  - Ch25 Q1 (does real production MKHE -- the Chen-Dai-Kim-Song/CDKS 2019 packed-CKKS construction -- actually
+    achieve O((k+1)^2) multiplication cost, or do optimized constructions beat this naive bound the way
+    Paterson-Stockmeyer/BSGS beat naive bounds elsewhere in this book?): used WebSearch rather than guessing,
+    since this is a literature question this engagement's own machinery can't answer by direct computation.
+    Found a 2023 CCS paper (Kim-Song) that explicitly set out to IMPROVE on CDKS19 by redesigning the multi-
+    key multiplication algorithm to achieve asymptotically LINEAR cost in key count -- directly implying
+    CDKS19's own original cost was NOT already linear/optimized. Pulled the paper's own reported timing
+    numbers (CDKS19-style: 1.6/5.9/23.0 seconds at k=8/16/32 keys; the new 2023 scheme: 0.5/1.0/1.9 seconds at
+    the same key counts) and verified the scaling directly rather than trusting the search summary's framing:
+    CDKS19's doubling ratios are 3.69x and 3.90x (vs a perfect-quadratic prediction of 4.0x) -- very close to
+    true O(k^2); the 2023 scheme's doubling ratios are 2.00x and 1.90x (vs a perfect-linear prediction of
+    2.0x) -- very close to true O(k). This gives a precise, two-part answer: the book's own O((k+1)^2) model
+    (and this cycle's earlier verification of it) is NOT just a naive upper bound -- it closely matches
+    CDKS19's REAL, measured multiplication cost. But O(k^2) is NOT a hard structural floor for all MKHE: a
+    newer (2023) construction genuinely achieves linear scaling via a different algorithmic approach, the
+    same "naive bound beaten by a smarter construction" pattern this cycle has found repeatedly elsewhere
+    (Ch17's P-S, Ch13's BSGS) -- just not yet reflected in the 2023-authored book's own O(k^2) framing, which
+    describes the construction the book itself cites (CDKS19) accurately, not the field's current frontier.
+  - Ch26 Q2 (a single combined framework predicting the CKKS-vs-TFHE crossover slot count n* as a function of
+    an activation's own "kink severity," rather than a separate case-by-case judgment call): directly combined
+    two independent results from EARLIER THIS WEEK's own Remez work (each function's measured Chebyshev-
+    coefficient decay rate -- sigmoid exponential, ReLU polynomial at ~1/n^2) with Ch26's own crossover cost
+    model (switching_cost=n*pbs_ms, ckks_cost=depth_for_degree(d)*ms_per_level). For four target accuracies
+    (0.10, 0.05, 0.02, 0.01): ReLU's required degree grows explosively (18->38->92->178, tracking its slow
+    polynomial coefficient decay) while sigmoid's barely grows (5->7->9->11, tracking its fast exponential
+    decay) -- but because Fact 19.3's real depth table GROUPS many degrees into the same bracket, the
+    resulting crossover n* grows much more mildly: ReLU's n* goes 7.14->8.33->9.52->10.71 while sigmoid's
+    goes 4.76->5.95->5.95->5.95 (plateauing once it stops crossing a bracket boundary). The combined,
+    quantitative finding: a kinked function's crossover n* sits consistently HIGHER than a smooth function's,
+    and grows with tightening accuracy targets while the smooth function's crossover plateaus -- meaning
+    TFHE/scheme-switching's competitive territory (slot counts below n*) is genuinely LARGER for kinked
+    activations and grows further as accuracy demands tighten, while for smooth activations that territory
+    stays small and roughly fixed. This directly answers the original question with a working, reusable
+    model rather than restating the qualitative intuition: kink severity (via coefficient decay rate) feeds
+    directly into the crossover model's own ckks_cost term, with no separate judgment call needed per function.
+Taught/consolidated: today connects two different investigative threads from across this entire multi-week
+  engagement into one working model (this week's Chebyshev-decay-rate characterization, and three weeks ago's
+  Ch26 crossover-cost derivation) -- directly the kind of synthesis this engagement's standing practice of
+  carrying a reusable finding forward (rather than treating each session's result as disposable) is meant to
+  enable. Also reconfirmed, in a new literature-grounded setting, this cycle's now-repeated pattern: a book's
+  own "naive formula" framing is usually an accurate description of the SPECIFIC construction it cites, not
+  a claim that no smarter construction exists -- true again here for MKHE exactly as it was for Paterson-
+  Stockmeyer and BSGS.
+Asked: (1) today's combined crossover model used Ch19's real table (Fact 19.3) for ckks_cost rather than a
+  continuous formula -- building a genuinely continuous version (interpolating actual per-degree evaluation
+  cost rather than snapping to Fact 19.3's discrete brackets) might reveal whether the "sigmoid's n* plateaus,
+  ReLU's keeps climbing" pattern survives smoothing out the table's own discreteness, or whether it's partly
+  an artifact of which degrees happen to land near a bracket boundary -- worth checking if this thread
+  continues; (2) all earlier carried-forward questions (backlog now 29, since today resolved two cleanly
+  without opening more than question (1) above) remain open and carried forward without repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: none newly surfaced -- today's literature check was grounded in the search result's own reported
+  numbers (verified by direct arithmetic rather than trusting the summary's framing), and the combined model
+  reused two already-verified prior results rather than introducing new unverified assumptions.
+Revisit next time: question (1) above (a continuous ckks_cost model) is a natural, moderately involved
+  follow-up if this thread continues. Otherwise continue alternating backlog review (Ch27+ remain) with
+  fresh FHERMA practice.
