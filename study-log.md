@@ -4983,3 +4983,55 @@ Weak spots: none newly surfaced -- today's literature check was grounded in the 
 Revisit next time: question (1) above (a continuous ckks_cost model) is a natural, moderately involved
   follow-up if this thread continues. Otherwise continue alternating backlog review (Ch27+ remain) with
   fresh FHERMA practice.
+
+## 2026-12-04 -- FHERMA practice session 11: encrypted matrix-matrix multiply (and transpose)
+
+Fresh practice session, returning to the alternating plan -- a genuinely new primitive this phase hasn't
+  built: encrypted MATRIX-matrix multiply (session 5 only built matrix-VECTOR), using TenSEAL's CKKSTensor
+  type (distinct from CKKSVector), which exposes `.mm()` and `.transpose()` directly.
+Exercise/findings:
+  - Encrypted A (4x3) times plaintext B (3x2): decrypted result matched true A@B to max abs error 1.86e-7.
+  - Tested directly (not assumed) whether TenSEAL supports ENCRYPTED x ENCRYPTED matrix-matrix multiply, not
+    just encrypted x plaintext: it SUCCEEDED, matching true A@B to 1.87e-7 -- a genuinely more powerful
+    capability than session 5's vector-only test exercised, confirmed to actually work rather than taken on
+    faith from the API's existence.
+  - Encrypted transpose: `.transpose()` matched true A.T to 1.89e-9 (even tighter error than the matmul
+    itself, consistent with transpose being a pure slot-permutation with no new multiplicative noise).
+  - Composed both into a realistic building block: encrypted A.T @ A (a Gram matrix, the normal-equations
+    core of encrypted linear regression) matched the true A.T@A to 2.14e-7 -- a genuine two-operation
+    pipeline (transpose then matmul), not just an isolated primitive test.
+  - Bisected the exact minimal level count for BOTH the encrypted-times-plaintext and encrypted-times-
+    encrypted versions: both bottom out at EXACTLY 1 level (succeeds at chain=[60,40,60], fails at the
+    bookends-only chain=[60,60]) -- the two variants cost the SAME single level, not two different costs.
+    This is a clean, non-surprising confirmation (not a new mechanism) of this cycle's own repeated finding
+    that every TenSEAL multiply, ciphertext-times-ciphertext or ciphertext-times-plaintext, costs exactly
+    one rescale internally -- matrix-matrix multiply's single `.mm()` call is implemented as one such
+    multiply-then-rescale step regardless of which operand is encrypted.
+Taught/consolidated: TenSEAL's CKKSTensor genuinely supports the full matrix-operations archetype the tier4
+  README names (multiply AND transpose, encrypted-encrypted AND encrypted-plaintext), not just the narrower
+  vector case this phase had tested before today. The level-cost finding (1 level regardless of ct-ct vs
+  ct-pt) is a useful, now-confirmed data point for budgeting any real FHERMA matrix-op submission: matmul's
+  cost model doesn't need to distinguish which operand is encrypted when estimating multiplicative depth,
+  only rotation-key requirements (already confirmed load-bearing in session 5) differ by use case.
+Asked: (1) today's transpose error (1.89e-9) was tighter than the matmul error (1.86e-7) by roughly two
+  orders of magnitude -- is that gap fully explained by transpose being a pure permutation (no new
+  arithmetic noise at all, only the pre-existing ciphertext noise carried through unchanged) while matmul's
+  error is dominated by the diagonal-method's own rotation-and-sum accumulation, or is there a second factor
+  worth checking (e.g. whether transpose's "genuinely free-feeling" framing in today's own plan holds up
+  under a level-bisection the same way matmul's did, since today's session didn't actually bisect transpose
+  on its own)?; (2) all earlier carried-forward questions (backlog now 29, unchanged net since today
+  resolved cleanly and raised one new question above) remain open and carried forward without repeating
+  them in full here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: none newly surfaced -- today's circuit worked correctly on every step on the first attempt, and
+  the one genuinely open question (transpose's own level cost in isolation) was correctly flagged as
+  untested today rather than assumed free.
+Revisit next time: continue alternating backlog review (Ch27+ remain) with fresh FHERMA practice.
+Same-session resolution of question (1): checked immediately -- bisected transpose alone down to a bare
+  bookends-only chain ([60,60], zero middle primes). It SUCCEEDED (err=8.34e-10), confirming transpose
+  genuinely costs ZERO multiplicative levels, in contrast to matmul's confirmed-minimum of 1. This fully
+  explains the earlier error-magnitude gap: transpose isn't merely low-noise, it performs no rescale at all,
+  so the only error present is the encryption's own baseline noise floor -- while matmul's 1.86e-7 error
+  reflects one real rescale's worth of additional precision loss on top of that same floor. A clean, fully
+  mechanistic explanation rather than a left-open empirical curiosity.
