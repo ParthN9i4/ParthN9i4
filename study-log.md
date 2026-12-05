@@ -5035,3 +5035,55 @@ Same-session resolution of question (1): checked immediately -- bisected transpo
   so the only error present is the encryption's own baseline noise floor -- while matmul's 1.86e-7 error
   reflects one real rescale's worth of additional precision loss on top of that same floor. A clean, fully
   mechanistic explanation rather than a left-open empirical curiosity.
+
+## 2026-12-05 -- Backlog-review session 10: resolving Ch27's own flagged tension on layer-norm switching
+
+Continuing backlog review into Ch27 -- specifically the one question that session's own entry explicitly
+  flagged as "a direct, checkable tension between two recent sessions' own reasoning" rather than a purely
+  external question: Artifact 27.A reserves scheme switching for layer norm's inverse-square-root
+  specifically because "only L=32 scalar values need the conversion," but Ch26's own crossover model (from
+  three weeks ago) put the generic CKKS-vs-switching crossover around n*~7 -- and L=32 sits well ABOVE that,
+  on the CKKS-favorable side, seemingly making Artifact 27.A's own design choice backwards by its own
+  cycle's prior quantitative reasoning.
+Resolution, computed directly rather than argued qualitatively: fit Chebyshev approximations to 1/sqrt(x)
+  itself (the actual function layer norm needs, not a generic smooth activation) across three different
+  domain assumptions for layer-norm's post-epsilon variance -- since the book never states what range it
+  assumes, and this matters enormously for how hard 1/sqrt is to approximate (it diverges steeply near zero):
+    domain [0.1, 4.0] (narrow, generous):     degree=10-12 suffices for 0.05-0.10 accuracy -> n*=5.95
+    domain [0.01, 10.0] (wider):              degree=63-72 needed                           -> n*=9.52
+    domain [0.001, 100.0] (realistic/wide):   degree=193-205 needed                          -> n*=10.71
+  This directly confirms the SECOND half of the original question's own hypothesis: 1/sqrt(x) genuinely IS
+  a much harder polynomial-approximation target than a generic smooth activation specifically because of its
+  steep near-zero behavior, and widening the assumed variance range pushes the required degree up dramatically
+  (10->63->193) and the crossover n* up correspondingly (5.95->9.52->10.71). For the widest, most realistic
+  domain tested, n* approaches L=32 closely enough that Artifact 27.A's switching choice becomes genuinely
+  defensible -- but for the narrow domain, L=32 still sits clearly on the CKKS-favorable side, contradicting
+  the design document's choice.
+Taught/consolidated: this is NOT a clean yes/no resolution, and reporting it as one would overclaim -- the
+  honest finding is that the tension flagged three weeks ago is REAL and well-characterized (inverse-sqrt's
+  crossover genuinely shifts with the assumed domain, by nearly 2x across the tested range), but whether
+  Artifact 27.A's specific switching choice is "right" depends entirely on an assumption (the actual spread
+  of post-normalization variance values in a real trained model) that the book itself never states and this
+  engagement has no way to independently verify without access to real model activation statistics. The
+  precise, defensible conclusion: the crossover MODEL itself was correctly generalized by connecting kink/
+  approximation-hardness to it (yesterday's session), and inverse-sqrt is confirmed to be a genuine hard case
+  that can plausibly justify switching at L=32 under a realistic-enough domain assumption -- but the book's
+  own text under-specifies the exact assumption needed to settle the tension definitively, so the honest
+  final answer is "plausibly resolved, contingent on an unstated assumption," not "confirmed right" or
+  "confirmed wrong."
+Asked: (1) today's domain sensitivity (n* roughly doubling from the narrowest to widest tested range) was
+  checked at only three domain choices picked by hand -- would a systematic scan across many domain widths
+  (the same style of systematic search used for the Remez bracket-crossing question two weeks ago) reveal
+  the precise domain width at which n* first exceeds L=32, giving a sharp, named threshold ("switching is
+  justified once post-normalization variance spans more than roughly this many orders of magnitude") rather
+  than three spot-checked points?; (2) all earlier carried-forward questions (backlog now 29, since today's
+  session resolved its own flagged tension honestly without opening a new question beyond (1) above) remain
+  open and carried forward without repeating them in full here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: none newly surfaced -- today's finding was reported at its genuinely warranted confidence level
+  (a real, well-characterized sensitivity, not a clean resolution either way) rather than forced toward a
+  tidier-sounding "the book was right" or "the book was wrong" conclusion.
+Revisit next time: question (1) above (a systematic domain-width scan to find the exact threshold) is a
+  natural, moderately cheap follow-up if this thread continues. Otherwise continue alternating backlog
+  review (Ch27 Q1, Appendix-era questions, remain) with fresh FHERMA practice.
