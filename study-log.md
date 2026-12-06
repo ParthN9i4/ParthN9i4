@@ -5087,3 +5087,68 @@ Weak spots: none newly surfaced -- today's finding was reported at its genuinely
 Revisit next time: question (1) above (a systematic domain-width scan to find the exact threshold) is a
   natural, moderately cheap follow-up if this thread continues. Otherwise continue alternating backlog
   review (Ch27 Q1, Appendix-era questions, remain) with fresh FHERMA practice.
+
+## 2026-12-06 -- FHERMA practice session 12: encrypted layer norm, and a real Ch19-conditioning bug caught live
+
+Fresh practice session, directly closing the loop opened by the last two sessions: building the full
+  CKKS-native layer-norm pipeline (mean/variance from session 9, Chebyshev-fit inverse-sqrt from this week's
+  Remez work, the crossover analysis from two sessions ago) end to end, rather than analyzing it theoretically.
+Hit and fully diagnosed a genuine, instructive bug along the way -- a numerical-conditioning failure, not a
+  logic error, and the first time this specific failure mode (as opposed to an off-by-one depth bug) has
+  shown up this engagement:
+  - First attempt: fit a degree-12 Chebyshev approximation to 1/sqrt(v) on domain [0.5, 20] (sized to this
+    test's actual variance+eps=5.69, with headroom), converted to monomial form via `.convert(kind=
+    Polynomial)`, and ran naive Horner directly on the raw (unnormalized) encrypted variance value --
+    skipping the normalize-to-[-1,1] step every OTHER polynomial-fitting session this entire engagement has
+    always included. Result: decrypted inv_std = 0.5776 vs true 0.4193 -- wildly wrong, not just imprecise,
+    despite the plain-Chebyshev fit itself only carrying a modest 0.022 max error.
+  - Diagnosed precisely rather than patching blindly: checked the SAME monomial coefficients in pure numpy
+    float64 Horner first -- it matched the Chebyshev object's own evaluation exactly (0.41998), ruling out a
+    math/coefficient-extraction bug. Then inspected the raw-domain-fit's coefficient array directly and found
+    degrees 8-12 were EXACTLY ZERO -- the conversion from Chebyshev basis (fit over the WIDE, un-normalized
+    domain [0.5,20]) to monomial basis had silently lost all resolution above degree 7, a direct, visible
+    instance of Ch19's own warned-about "monomial/Vandermonde-Gram conditioning collapses past degree ~10-15"
+    phenomenon -- except here triggered not by degree alone but by evaluating the conversion over an
+    uncentered, wide RAW domain rather than the standard [-1,1] range. float64 happened to still compute the
+    (effectively degree-7) truncated polynomial's value correctly at the test point by coincidence, masking
+    the degeneracy in the earlier pure-numpy spot check -- but CKKS's much lower fixed-point precision (scale
+    2^40, vs float64's ~52 mantissa bits) could not tolerate evaluating monomial powers of a RAW ~5.7-magnitude
+    value up to degree 12 (z^12 ~ 3.7e10), amplifying the residual conditioning problem into a badly wrong
+    decrypted result.
+  - Fixed by doing what every other Chebyshev/Horner session this engagement has always done: normalize the
+    input into [-1,1] FIRST (one cheap affine step, 1 extra multiplicative level) and fit/convert the
+    Chebyshev series directly against the NORMALIZED variable rather than the raw domain. Reran: decrypted
+    inv_std = 0.41999 vs true 0.41931 (now matching the fit's own real accuracy), and the full pipeline's
+    final normalized-output error dropped from 1.187 to 0.0032 -- a ~370x improvement, fully resolving the bug.
+Exercise/findings (final, correct run): encrypted layer norm (mean, variance, Chebyshev-fit inverse-sqrt via
+  Horner on the NORMALIZED variance, elementwise normalize) on a length-8 vector matched true numpy layer
+  norm to max abs error 0.0032, running on N=32768 with an 18-middle-prime chain (comfortably covering the
+  mean/variance path's ~3 levels plus degree-12 Horner's 12 levels plus 1 final multiply, ~16-17 total).
+Taught/consolidated: this is the first time this entire engagement has caught Ch19's own specifically-named
+  numerical-conditioning warning as a LIVE, self-inflicted bug in a real running FHE circuit, rather than
+  only verifying the chapter's claim abstractly (as earlier sessions did by checking condition-number
+  formulas). The lesson generalizes precisely: ANY Chebyshev-to-monomial conversion must be done, and any
+  resulting Horner evaluation must be run, entirely in terms of a variable normalized to [-1,1] -- doing the
+  fit/conversion over a wide or uncentered RAW domain is not just "less elegant," it can silently zero out
+  high-degree resolution during the basis conversion itself, compounding with CKKS's own limited precision
+  into a badly wrong result that LOOKS like it ran successfully (no exception, a plausible-looking wrong
+  number) -- exactly Ch16's own "a plausible decrypted result is not evidence of correctness" warning,
+  now connected concretely to Ch19's conditioning warning in a single real example.
+Asked: (1) today's bug was caught by inspecting raw coefficient magnitudes for suspicious exact zeros -- is
+  there a general, automatable check (analogous to the Horner depth-invariant built a few sessions ago) that
+  could flag "this Chebyshev-to-monomial conversion lost resolution" automatically, e.g. comparing the
+  converted polynomial's own max error against the original Chebyshev object's max error over the same test
+  grid and flagging any conversion that degrades accuracy by more than a small factor, rather than relying on
+  noticing exact zeros by eye?; (2) all earlier carried-forward questions (backlog now 29, since today's bug
+  was fully diagnosed and fixed within the session without needing to carry it forward as unresolved) remain
+  open and carried forward without repeating them in full here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: today's entire session WAS the weak spot being addressed -- a real, fully self-inflicted
+  numerical-conditioning bug (skipping the normalize-before-Horner step this engagement has otherwise always
+  followed), caught through careful diagnosis (checking raw coefficients, not just trusting a float64 spot
+  check) rather than guessed at or patched blindly.
+Revisit next time: question (1) above (an automatable monomial-conversion-degradation check) is a natural,
+  reusable follow-up if this thread continues, directly extending the earlier Horner-depth-invariant idea
+  into a precision-invariant counterpart. Otherwise continue alternating backlog review (Ch27 Q1, appendix-
+  era questions remain) with fresh FHERMA practice.
