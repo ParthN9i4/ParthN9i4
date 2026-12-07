@@ -5152,3 +5152,63 @@ Revisit next time: question (1) above (an automatable monomial-conversion-degrad
   reusable follow-up if this thread continues, directly extending the earlier Horner-depth-invariant idea
   into a precision-invariant counterpart. Otherwise continue alternating backlog review (Ch27 Q1, appendix-
   era questions remain) with fresh FHERMA practice.
+
+## 2026-12-07 -- Correction to yesterday's session: the real mechanism, and the automated check it prompted
+
+Before anything else: yesterday's write-up contained a genuine error in its OWN diagnosis, caught today while
+  building the follow-up tool yesterday's own session flagged (an automatable check for the "conversion lost
+  resolution" failure mode). Correcting it explicitly rather than letting a wrong claim stand uncorrected in
+  the permanent record.
+What was wrong: yesterday's entry stated that converting the wide-domain Chebyshev fit to monomial form
+  "silently zeroed out coefficients above degree 7," citing a printed coefficient array that displayed degrees
+  8-12 as "0.0000e+00". Rebuilding the same check today and inspecting the UNROUNDED coefficients directly
+  showed this was wrong: those coefficients were never exactly zero, just small (4.2e-5, 1.9e-6, 5.7e-8,
+  9.8e-10, 7.6e-12) -- a perfectly legitimate, smoothly-decaying monomial series with NO lost resolution at
+  all. Yesterday's `np.round(..., 4)` print call rounded anything below 0.00005 down to a displayed
+  "0.0000e+00", and I misread that DISPLAY ROUNDING as a real degeneracy in the underlying math -- a direct,
+  embarrassing instance of exactly the engagement's own standing warning about trusting a rounded/printed
+  number instead of checking the actual value, now caught in my OWN diagnostic work rather than the book's.
+What is actually true, verified properly this time (computing each Horner term c_k*z^k individually rather
+  than only the final sum): evaluating the (perfectly legitimate, non-degenerate) monomial polynomial via
+  Horner at the RAW unnormalized value z=5.6878 involves individual terms reaching magnitude up to ~279 (at
+  k=5) that must cancel down to a final answer of only ~0.42 -- a cancellation ratio of 663.5x, meaning
+  roughly 9-10 extra bits of precision are silently "spent" just maintaining accuracy through the
+  cancellation. Evaluating the SAME function's properly-normalized version (z mapped into [-1,1] first) shows
+  NO cancellation at all -- the largest individual term (0.31) is actually SMALLER than the final answer
+  (0.42), a cancellation ratio of 0.75x. This is genuine, textbook catastrophic cancellation from evaluating
+  a monomial-basis polynomial at |z|>1, not a basis-conversion bug -- the fix from yesterday (normalize
+  before Horner) remains exactly correct, but for a cleaner, more precisely verified reason than yesterday's
+  write-up gave.
+Built the follow-up tool yesterday's own session flagged (a general, automatable precision-loss check,
+  comparing a converted Polynomial's own accuracy against the original Chebyshev object's accuracy over the
+  same grid) -- and it correctly reported "PASS, 0 degenerate coefficients" for yesterday's exact scenario,
+  which is what first surfaced today's correction (the tool disagreeing with yesterday's claim is what
+  triggered re-checking the claim, rather than trusting either blindly). The tool DOES catch a real case at
+  the extreme end: pushing to domain [0.001, 100] at degree 50 flagged a genuine, enormous accuracy ratio
+  (poly_err cancellation-destroyed the result, confirmed exact-zero-adjacent coefficients did appear there),
+  confirming the conversion-degradation failure mode IS real at sufficiently extreme domain/degree
+  combinations, just not the specific (domain=[0.5,20], degree=12) case misdiagnosed yesterday.
+Taught/consolidated: two related but DISTINCT numerical hazards exist in this exact pipeline, and yesterday's
+  write-up conflated them: (1) genuine Chebyshev-to-monomial conversion precision loss (real, but only at
+  more extreme domain/degree combinations than yesterday's actual bug, confirmed by today's tool), and (2)
+  catastrophic cancellation from evaluating a well-formed monomial polynomial at |z|>1 (the ACTUAL cause of
+  yesterday's bug, confirmed today by direct per-term inspection). Both point to the same practical fix
+  (normalize before Horner), which is why the fix worked regardless -- but conflating the two mechanisms in
+  the write-up was a real mistake, now corrected with the precise, verified cause.
+Asked: (1) today's cancellation-ratio metric (663.5x for the raw case) is a clean, checkable number -- would
+  it make a BETTER general-purpose warning signal than the conversion-accuracy-ratio check built yesterday,
+  since it directly measures the specific hazard (cancellation during Horner evaluation) rather than a proxy
+  (conversion fidelity), and could it be added as a second, complementary check alongside yesterday's tool?;
+  (2) all earlier carried-forward questions (backlog now 29, since today's session was a self-correction plus
+  one new question above rather than opening an unrelated new thread) remain open and carried forward without
+  repeating them in full here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: yesterday's own diagnosis contained a real error (misreading rounded print output as exact
+  mathematical zeros), caught today specifically because building the follow-up automated check surfaced a
+  disagreement worth investigating rather than being accepted at face value. This is a direct, concrete
+  instance of why this engagement's practice of building verification tooling (not just one-off checks) pays
+  for itself -- the tool caught a mistake in the SESSION THAT INSPIRED BUILDING IT, one day later.
+Revisit next time: question (1) above (adding a cancellation-ratio check as a second tool) is a quick, cheap
+  closer if this thread continues. Otherwise continue alternating backlog review (Ch27 Q1, appendix-era
+  questions remain) with fresh FHERMA practice.
