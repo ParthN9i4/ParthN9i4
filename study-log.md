@@ -5212,3 +5212,57 @@ Weak spots: yesterday's own diagnosis contained a real error (misreading rounded
 Revisit next time: question (1) above (adding a cancellation-ratio check as a second tool) is a quick, cheap
   closer if this thread continues. Otherwise continue alternating backlog review (Ch27 Q1, appendix-era
   questions remain) with fresh FHERMA practice.
+
+## 2026-12-08 -- FHERMA practice session 13: encrypted softmax, and a real level-count surprise in Newton-Raphson
+Closed yesterday's own flagged follow-up first: built the complementary cancellation-ratio checker
+  (`assert_horner_well_conditioned`, comparing the largest individual Horner term's magnitude against the
+  final result's magnitude) and ran it against yesterday's exact bug scenario. It reproduced yesterday's
+  manual numbers precisely -- ratio=663.6x (FLAGGED) on the raw, un-normalized evaluation point, ratio=0.75x
+  (PASS) on the normalized one -- confirming the two complementary tools (yesterday's conversion-fidelity
+  check, today's cancellation-ratio check) agree and together cover both numerical hazards identified this
+  week.
+Taught/built: a new FHERMA mock challenge -- "encrypted softmax" (exp + division), the first time this cycle
+  has built Ch27 Section 27.2's own named Newton-Raphson reciprocal technique (y_{k+1} = y_k*(2 - d*y_k) for
+  1/d) live under CKKS, combined with this week's normalize-before-Horner discipline applied to the exp fit
+  from the start. First attempt (degree-8 Chebyshev exp fit, 5 NR iterations, hand-counted at 18-20 levels)
+  hit two DIFFERENT real failures, not one: (1) the chain exceeded N=16384's 438-bit security ceiling, and
+  after switching to N=32768 (881-bit ceiling), (2) `generate_galois_keys()` at N=32768 turned out to cost RAM
+  that scales roughly quadratically in the number of middle primes in the chain -- measured directly this
+  session: 0.68GB at n_mid=3, 1.79GB at n_mid=6, 3.44GB at n_mid=9, 5.64GB at n_mid=12, 11.7GB at n_mid=18 --
+  consistent with hybrid key-switching's known O(L^2) memory cost, and large enough to get the whole process
+  OOM-killed at n_mid=16-20 well before running out of actual encryption levels. This is a genuinely NEW cost
+  axis for this engagement: every prior level-budget exercise this cycle treated the HomomorphicEncryption.org
+  bit-ceiling as the only hard constraint; today's session found a second, independent one (key-generation
+  memory) that bites first at high N with many middle primes.
+Shrunk the circuit to fit both constraints at once: EXP_DEGREE 8->4 (fit error 0.00120, still fine since the
+  dominant error is elsewhere) and, after a second real surprise -- a degree-4/4-NR-iteration version
+  hand-counted at exactly 14 levels still failed with "scale out of bounds" on the FINAL multiply at n_mid=14
+  -- traced the cause: each NR iteration multiplies a FIXED ciphertext (sum_ct, derived once, its level never
+  drops) against a SHRINKING one (y), so `y = y*(2 - sum_ct*y)` operates on mismatched levels every iteration,
+  not the clean "2 levels per iteration" a flat hand-count assumes (confirmed TenSEAL auto-aligns mismatched-
+  level operands by mod-switching the shallower one down, rather than erroring immediately, so the real cost
+  only shows up as exhaustion later, not at the point of mismatch). Found the real minimal setup only by
+  bisecting with actual runs, not further hand-counting: 3 NR iterations (not 4) at n_mid=14, N=32768 ran the
+  FULL pipeline end-to-end successfully -- decrypted softmax [0.2429, 0.3892, 0.1975, 0.1542] vs true
+  [0.2468, 0.3956, 0.2008, 0.1568], max abs error 0.00637 (dominated by the 3-iteration NR error, 5.96e-3
+  checked in plaintext first, not by the degree-4 exp fit's smaller 1.2e-3 error).
+Exercise: `mock_challenge_softmax.py` in scratchpad, self-contained, not committed to the repo (consistent
+  with this cycle's established practice of only committing study-log.md for mock-challenge sessions).
+Asked: (1) is the NR-mismatched-level pattern (a fixed high-level operand repeatedly multiplied against a
+  shrinking one) a generally avoidable inefficiency -- would periodically refreshing sum_ct via bootstrapping,
+  or restructuring NR to recompute d fresh each iteration from lower-level inputs, actually save levels, or
+  does the mismatch cost the SAME either way since the fixed operand still has to get mod-switched down
+  regardless of when it was created?; (2) does OpenFHE's own NR/division implementation (if FHERMA solutions
+  commonly use one) handle this same mismatch, and if so does it budget for it explicitly in its own
+  depth-estimation tooling, or is this a TenSEAL-specific rough edge?; (3) all earlier carried-forward
+  questions (backlog now 31, two new ones above) remain open and carried forward without repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: an initial hand-count of circuit depth (1 normalize + 4 Horner + 2*4 NR + 1 final = 14) was wrong
+  by exactly one level in practice, only caught by actually running the circuit and hitting a real error on
+  the final operation -- a second concrete instance (after yesterday's cancellation misdiagnosis) of this
+  week's broader lesson that hand-counted or by-eye reasoning about CKKS circuits needs to be checked against
+  an actual run before being trusted, even when the counting logic seems straightforward.
+Revisit next time: question (1) above (whether the NR-mismatch cost is structurally avoidable) is worth a
+  quick follow-up computation if this thread continues. Otherwise continue alternating backlog review (Ch27
+  Q1, appendix-era questions, and today's new questions all remain) with fresh FHERMA practice.
