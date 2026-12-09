@@ -5266,3 +5266,52 @@ Weak spots: an initial hand-count of circuit depth (1 normalize + 4 Horner + 2*4
 Revisit next time: question (1) above (whether the NR-mismatch cost is structurally avoidable) is worth a
   quick follow-up computation if this thread continues. Otherwise continue alternating backlog review (Ch27
   Q1, appendix-era questions, and today's new questions all remain) with fresh FHERMA practice.
+
+## 2026-12-09 -- Backlog-review session 14: is the NR level-mismatch cost avoidable?
+Resolved yesterday's new question #1 (from the encrypted-softmax session) via direct computation
+  rather than reasoning alone: built a small toy version of the EXACT same structure that caused
+  yesterday's surprise (a fixed-level ciphertext "d" from a few early multiplies, multiplied
+  repeatedly against a fresh, shrinking ciphertext "y" inside a Newton-Raphson-style loop), and
+  compared two ways of handling the resulting level mismatch -- (A) implicit: let TenSEAL silently
+  mod-switch the mismatch away inside each multiply, exactly as yesterday's script did, vs (B)
+  explicit: pre-burn y down to d's level with wasteful dummy *1.0 multiplies BEFORE the loop starts,
+  so every in-loop multiply is already level-matched going in. Used N=32768 WITHOUT galois keys for
+  this toy test (no rotations needed, since there's no .sum() here) specifically to avoid conflating
+  this question with yesterday's separate galois-key memory finding -- confirmed this keeps memory
+  cheap regardless of n_mid, since the O(L^2) blowup measured yesterday was specific to
+  generate_galois_keys(), not to context construction or plain multiplies.
+Taught/verified: bisecting both scenarios found the IDENTICAL minimal n_mid=9 for both (n_mid=8 fails
+  for both, n_mid=9-12 succeed for both), with decrypted results agreeing up to CKKS noise (0.590642
+  vs 0.590644). This directly confirms the hypothesis: the total level cost of a mismatch between a
+  fixed-level and a shrinking-level ciphertext is invariant to WHEN it's paid -- all at once (as it
+  happened implicitly in iteration 1 of yesterday's NR loop) or spread out (paid upfront as an
+  explicit pre-match) -- because mod-switching down is a fixed cost determined purely by the GAP
+  between the two operands' levels at the moment of multiplication. This is a structural property of
+  RNS-CKKS's leveled multiplication (any two ciphertexts at different points in the modulus chain
+  must be matched before multiplying, and that match costs exactly the gap in primes, regardless of
+  bookkeeping), NOT an avoidable inefficiency specific to how yesterday's loop happened to reuse
+  sum_ct. Answers backlog question #1 definitively: no, restructuring the NR loop would not have
+  saved levels.
+Exercise: `backlog_review_11.py` in scratchpad (self-contained, not committed, consistent with this
+  cycle's practice).
+Asked: (1) yesterday's question #2 (whether OpenFHE's own NR/division implementation handles and
+  budgets for this same mismatch) remains open -- OpenFHE is still unavailable in this sandbox (the
+  permission guardrail diagnosed earlier in this engagement), so it can only be reasoned about, not
+  verified: since the mismatch cost is a structural property of RNS-CKKS leveled multiplication
+  itself (confirmed above, not a TenSEAL quirk), the same cost should apply to any leveled-CKKS
+  library including OpenFHE, but this is reasoned, not empirically checked, and is carried forward
+  honestly as unverified rather than asserted; (2) given today's finding generalizes beyond NR
+  specifically -- does this same invariant apply to ANY repeated-multiply-against-a-fixed-reference
+  pattern (e.g., Horner evaluation against a fixed set of plaintext coefficients does NOT have this
+  issue since coefficients are plaintext, but a dot product against a fixed encrypted weight vector,
+  reused across many rows, would) -- worth checking against a concrete matrix-multiply-style example
+  next; (3) all earlier carried-forward questions (backlog now 32, one closed today, one new one
+  above) remain open and carried forward without repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this
+  engagement; noted honestly rather than blocking, per standing practice).
+Weak spots: none new today -- this was a clean, fully-resolved backlog closure, in contrast to the
+  last two sessions' live bugs.
+Revisit next time: question (2) above (does the fixed-reference-ciphertext mismatch generalize to
+  matrix-vector/matrix-matrix patterns already built this cycle, e.g. session 11's matrix-matrix
+  multiply) is a natural, cheap next backlog item. Otherwise continue alternating backlog review with
+  fresh FHERMA practice.
