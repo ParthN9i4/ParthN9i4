@@ -5315,3 +5315,47 @@ Revisit next time: question (2) above (does the fixed-reference-ciphertext misma
   matrix-vector/matrix-matrix patterns already built this cycle, e.g. session 11's matrix-matrix
   multiply) is a natural, cheap next backlog item. Otherwise continue alternating backlog review with
   fresh FHERMA practice.
+
+## 2026-12-10 -- FHERMA practice session 15: encrypted power iteration, and the level-mismatch invariant generalizes
+Built a new FHERMA mock challenge -- "encrypted power iteration" (dominant eigenvector/eigenvalue via
+  repeated matrix-vector multiply x_{k+1}=A@x_k), an algorithm never built this cycle, chosen specifically
+  to extend Tuesday's backlog finding (a fixed-level ciphertext repeatedly multiplied against a shrinking
+  one costs the same total regardless of when the level-match is paid) from the scalar Newton-Raphson case
+  to a genuinely different operation: encrypted-encrypted matrix-vector multiply via TenSEAL's CKKSTensor
+  `.mm()`. Used a symmetric, diagonally-dominant 3x3 matrix for a real, convergent dominant eigenvalue (true
+  Rayleigh-quotient eigenvalue 3.172209, computed from 20 plaintext iterations as a reference), with the
+  encrypted matrix A deliberately given a reduced starting level (two early scalar multiplies, mimicking a
+  matrix arriving from upstream computation) before 4 rounds of encrypted matrix-vector multiply against a
+  fresh, shrinking x.
+Taught/verified: compared the same implicit-vs-explicit level-matching structuring as Tuesday's scalar test
+  (scenario A: let TenSEAL silently mod-switch A down to match x's shrinking level inside each `.mm()` call;
+  scenario B: explicitly pre-match x to A's reduced level BEFORE the loop with dummy *1.0 multiplies).
+  Bisecting both found the IDENTICAL minimal n_mid=6 (n_mid=5 fails identically for both; n_mid=8 exceeds
+  N=16384's 438-bit security ceiling for both, same failure mode as always) with IDENTICAL decrypted
+  direction error (0.04668, comparing up to sign since eigenvectors are sign-ambiguous). This confirms
+  Tuesday's invariant is not specific to scalar Newton-Raphson or to TenSEAL's CKKSVector -- it holds
+  identically for CKKSTensor matrix-vector multiply too, strengthening the claim that this is a general
+  property of RNS-CKKS leveled multiplication (any two mismatched-level ciphertexts cost the same total to
+  align regardless of representation or when the match happens), not an artifact of one specific circuit
+  shape. At only 4 iterations within a 6-level budget, the eigenvector estimate is rough (err=0.047) but
+  clearly converging in the right direction -- a realistic result given power iteration's known slow
+  convergence rate, not a bug.
+Exercise: `mock_challenge_poweriter.py` in scratchpad (self-contained, not committed, per established
+  practice).
+Asked: (1) is the invariant's generality now established enough to stop re-testing it per-operation-type, or
+  is there a plausible operation this cycle hasn't tried where it could break (e.g., a multiply chain mixing
+  SEVERAL fixed-reference ciphertexts at DIFFERENT levels against one shrinking operand, rather than just
+  one fixed reference) -- worth one more targeted test if this thread continues, otherwise close it as
+  resolved; (2) FHERMA-style eigenvector/PCA challenges would need many more iterations than 4 for real
+  convergence (classical power iteration needs iterations scaling with the eigengap) -- given CKKS's level
+  budget is the hard constraint here, would a FHERMA submission be better served by a fixed small number of
+  iterations plus a SHARPER starting vector (e.g., from a cheap plaintext preprocessing step before
+  encryption) rather than spending levels on more iterations?; (3) all earlier carried-forward questions
+  (backlog now 33, one closed today via confirmation, one new one above) remain open and carried forward
+  without repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: none new today -- straightforward extension and confirmation of Tuesday's finding, no bugs hit.
+Revisit next time: question (1) above (one more targeted test with multiple distinct fixed-level references)
+  is a quick, cheap closer if this thread continues. Otherwise continue alternating backlog review with
+  fresh FHERMA practice.
