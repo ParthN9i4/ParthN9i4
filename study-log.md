@@ -5359,3 +5359,51 @@ Weak spots: none new today -- straightforward extension and confirmation of Tues
 Revisit next time: question (1) above (one more targeted test with multiple distinct fixed-level references)
   is a quick, cheap closer if this thread continues. Otherwise continue alternating backlog review with
   fresh FHERMA practice.
+
+## 2026-12-11 -- Backlog-review session 16: the level-mismatch invariant has a real boundary -- it breaks with TWO differently-leveled references
+Closed Thursday's carried-forward question #1 (whether the level-mismatch invariant could break with
+  multiple fixed-level references rather than just one) by actually testing it, and found a genuine,
+  interesting boundary case -- the invariant does NOT simply generalize, and the earlier framing needed
+  refining, not just confirming.
+Built a toy accumulator y, fresh each run, multiplied in sequence against TWO fixed references at
+  DIFFERENT levels each iteration (ref1 burned 2 levels, ref2 burned 4, so ref1 sits 2 levels higher than
+  ref2 at every n_mid), and compared three strategies: (A) implicit -- let TenSEAL's lazy, per-multiply
+  mod-switch handle each mismatch as it arises; (C) naive explicit -- pre-burn y down to the LOWER of the
+  two reference levels ONCE, before the loop, then run normally; (D) smart explicit -- pre-match y to
+  EACH reference's own level individually, right before multiplying by that specific reference, rather
+  than committing to one blanket level upfront.
+Taught/verified: bisection gave THREE different answers, not the same one: scenario A succeeds down to
+  n_mid=7; scenario D (smart) also succeeds down to n_mid=7, identical to A; but scenario C (naive) needs
+  n_mid=8 -- one level MORE than the other two. Traced the mechanism exactly: pre-matching y to the
+  LOWER reference's level upfront over-corrects for the FIRST multiply (against the HIGHER-level
+  reference, ref1) -- y gets dropped further than necessary before that multiply even happens, wasting a
+  level that the lazy/greedy implicit approach (and the smart explicit one) never spends, because both of
+  those only ever switch an operand down to exactly what's needed for its IMMEDIATE next multiply, never
+  further. This means last Tuesday's and Thursday's "the mismatch cost is invariant to when it's paid"
+  finding was correct for the SPECIFIC case tested (one fixed reference) but the general implication was
+  too broad: the real invariant is "the minimum cost is achieved by any strategy that matches each
+  operand's level to its own NEXT use, whether that happens implicitly (lazy library default) or
+  explicitly (if done carefully) -- but a careless explicit strategy that overshoots to satisfy a FUTURE
+  reference's lower level, before it's actually needed, pays for primes it didn't have to spend yet."
+Exercise: `backlog_review_12.py` in scratchpad (self-contained, not committed, per established practice).
+Asked: (1) does this refined understanding have a practical FHERMA consequence -- e.g., if a real
+  encrypted-ML circuit multiplies an activation against several different fixed encrypted weight
+  matrices at different pipeline depths (a plausible multi-layer network shape), would letting TenSEAL
+  handle it implicitly (as this session's finding suggests is optimal) always beat any attempt to
+  "normalize levels early" as a defensive coding habit, or are there cases (e.g., needing deterministic
+  level-tracking for a security proof or a depth budget check) where paying the one-level premium for
+  explicit control is still worth it?; (2) all earlier carried-forward questions (backlog now 34, one
+  closed today with a refined rather than simple answer, one new one above) remain open and carried
+  forward without repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this
+  engagement; noted honestly rather than blocking, per standing practice).
+Weak spots: this session is itself evidence of a weak spot worth naming directly -- Thursday's session
+  confirmed an invariant held in ONE tested configuration (one fixed reference) and the write-up's
+  closing question treated "does it generalize" as basically a formality to close out, when in fact the
+  very next targeted test found a real counterexample. A useful calibration: confirming a pattern twice in
+  similar configurations is weaker evidence of full generality than it felt like at the time, and the
+  single most informative next test is usually the one that changes a variable the prior tests held fixed
+  (here: using a SECOND reference at a DIFFERENT level, not just repeating the one-reference pattern in a
+  new operation type).
+Revisit next time: question (1) above (the practical multi-layer-network consequence) is the natural next
+  FHERMA-relevant follow-up. Otherwise continue alternating backlog review with fresh FHERMA practice.
