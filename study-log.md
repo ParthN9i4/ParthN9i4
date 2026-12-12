@@ -5407,3 +5407,45 @@ Weak spots: this session is itself evidence of a weak spot worth naming directly
   new operation type).
 Revisit next time: question (1) above (the practical multi-layer-network consequence) is the natural next
   FHERMA-relevant follow-up. Otherwise continue alternating backlog review with fresh FHERMA practice.
+
+## 2026-12-12 -- FHERMA practice session 17: encrypted 2-layer MLP, and the practical answer to Friday's question
+Built a new FHERMA mock challenge -- "encrypted small MLP inference" (y = W2 @ act(W1@x + b1) + b2, square
+  activation), the tier4 README's "machine learning" category as a genuine standalone 2-layer network for
+  the first time this cycle (earlier sessions built individual primitives -- matmul, argmax, layer norm,
+  softmax -- but never a full small network end to end).
+Used it specifically to resolve Friday's carried-forward question #1: does the naive-pre-match pitfall found
+  that session (committing to one ciphertext's level upfront, before a still-pending multiply against a
+  DIFFERENT, higher-level reference) actually bite in a standard feedforward network? Compared two weight-
+  loading orders -- "load both W1 and W2 fresh, upfront, before x is even used" vs "load each weight just-
+  in-time, right before its own layer consumes it" -- expecting them to behave identically IF the pitfall
+  specifically requires REPEATED alternating reuse of multiple references (as in Friday's NR-style loop),
+  since a single-pass network only ever uses each weight ONCE.
+Taught/verified: exactly as reasoned -- both orderings found the IDENTICAL minimal n_mid=3, with zero
+  decrypted error either way (the square activation is exact, no polynomial-fit error to muddy the
+  comparison). This gives a clean, concrete, practical answer: standard single-pass feedforward inference
+  does NOT trigger the naive-overshoot pitfall, because there is no DECISION to get wrong -- each weight is
+  used exactly once, at exactly the moment the pipeline reaches it, so there's no "pre-commit to the wrong
+  level before a still-pending higher-level use" scenario to construct in the first place. The pitfall is
+  specific to ITERATIVE algorithms that reuse multiple distinct references repeatedly in a loop (Newton-
+  Raphson reciprocal, power iteration) -- exactly the two operations this cycle has used it to study -- not
+  to ordinary deep-but-single-pass networks, even multi-layer ones. Practically: a FHERMA submission doing
+  standard NN inference can load weights in whatever order is convenient without a level penalty; the
+  caution from Friday's finding specifically applies when writing iterative/refinement loops that reuse a
+  fixed reference many times.
+Exercise: `mock_challenge_mlp.py` in scratchpad (self-contained, not committed, per established practice).
+Asked: (1) this closes the direct thread from Friday cleanly -- is there a DIFFERENT iterative FHERMA
+  pattern (beyond NR and power iteration, both already tested) worth checking for the same pitfall, e.g.
+  Gauss-Newton or a fixed-point solver with TWO distinct update terms per iteration (closer in shape to
+  Friday's two-different-level-references toy test than either NR or power iteration, which both only used
+  ONE reference internally despite being iterative) -- or is the mechanism now well-enough understood from
+  Friday's toy test that another live example would be redundant rather than informative?; (2) all earlier
+  carried-forward questions (backlog now 35, one closed today cleanly, one new one above) remain open and
+  carried forward without repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: none new today -- a clean, well-targeted resolution following directly from Friday's own
+  mechanism (REPEATED alternating reuse was the key ingredient, correctly identified as absent here before
+  running anything, then confirmed rather than just assumed).
+Revisit next time: question (1) above (another live multi-reference iterative example, or declaring the
+  thread closed) is a quick decision point if this continues. Otherwise continue alternating backlog review
+  with fresh FHERMA practice.
