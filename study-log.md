@@ -5449,3 +5449,49 @@ Weak spots: none new today -- a clean, well-targeted resolution following direct
 Revisit next time: question (1) above (another live multi-reference iterative example, or declaring the
   thread closed) is a quick decision point if this continues. Otherwise continue alternating backlog review
   with fresh FHERMA practice.
+
+## 2026-12-13 -- Backlog-review session 18: transpose confirmed free, and the naive-pre-match penalty is order-dependent
+Closed two long-standing backlog items with direct computation.
+(1) Session 11's flagged-but-never-tested question (does CKKSTensor.transpose() cost a level, or is it
+  genuinely free?): bisected "transpose then k multiplies" against "no transpose, k multiplies" at every
+  n_mid from 1 to 5 -- identical survival at every level, both directions. Transpose is confirmed free, as
+  suspected but never actually checked at the time.
+(2) Yesterday's open question #1 (is there a genuinely different iterative pattern, beyond NR and power
+  iteration, that reuses two distinct fixed-level references per iteration, worth testing against Friday's
+  naive-pre-match finding?): built Gauss-Newton/Landweber-style least-squares refinement,
+  x_{k+1}=x_k-alpha*J.T@(J@x_k-y), with J given 3 extra "calibration" levels before the loop while J.T is
+  derived from the ORIGINAL, unreduced J (confirmed via (1) that transpose itself doesn't introduce the gap
+  -- the preprocessing step does). First run (natural order: J used first each iteration, J.T second) found
+  NO difference between implicit and naive-pre-match -- both hit n_mid=7 exactly, contradicting the
+  expectation from Friday's finding. Investigated rather than accepted: swapped the multiply order (J.T,
+  the HIGHER-level reference, used FIRST; J, the LOWER-level one, SECOND) and the penalty reappeared exactly
+  as Friday found it -- implicit succeeds to n_mid=6, naive pre-match only to n_mid=7.
+Taught/verified: this precisely isolates the real mechanism, refining Friday's and Thursday's framing once
+  more. The naive-pre-match penalty is not just about "multiple references at different levels" -- it
+  specifically depends on the ORDER they're used in: pre-committing to the LOWER reference's level upfront
+  only wastes a level when a HIGHER-level reference is used FIRST in the iteration (the pre-drop overshoots
+  what that first multiply needed). If the natural operation order happens to consume the lower-level
+  reference FIRST (as in the original, mathematically-faithful Gauss-Newton order), naive pre-matching
+  costs nothing, because it matches exactly what the first multiply would have required anyway. This is a
+  genuinely precise, FHERMA-actionable rule now, not just "be careful with multiple references": check which
+  reference your loop's FIRST multiply touches, not just how many references exist or what levels they sit
+  at.
+Exercise: `backlog_review_13.py` in scratchpad (self-contained, not committed, per established practice).
+Asked: (1) this now feels like a genuinely closed thread -- three sessions (Friday, Saturday, today) have
+  converged on a precise, mechanistic rule verified across three different operations (scalar NR, matrix
+  power iteration, matrix Gauss-Newton) and confirmed by directly manipulating the one variable (order) that
+  explains all three results; is there value in writing this up as a single consolidated note (rather than
+  leaving it spread across three days' entries) for easier future reference, or does the study-log's
+  append-only, dated structure already serve that purpose well enough?; (2) all earlier carried-forward
+  questions (backlog now 36, two closed today, one new meta-question above) remain open and carried forward
+  without repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: yesterday's session treated "single-pass network, no pitfall" as the full practical answer, and
+  today's first attempt at a new iterative example also almost got filed as "no pitfall here either" before
+  the swapped-order probe revealed order, not reference-count, is the actual driver. Another instance of the
+  same calibration point Friday's own write-up flagged: a result that doesn't match prior expectation is
+  worth probing immediately (here, by varying the ONE candidate explanatory variable) rather than accepted
+  as a boundary of the earlier finding.
+Revisit next time: question (1) above (whether to consolidate this thread into one note) is a quick editorial
+  decision if this continues. Otherwise continue alternating backlog review with fresh FHERMA practice.
