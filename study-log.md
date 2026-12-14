@@ -5495,3 +5495,53 @@ Weak spots: yesterday's session treated "single-pass network, no pitfall" as the
   as a boundary of the earlier finding.
 Revisit next time: question (1) above (whether to consolidate this thread into one note) is a quick editorial
   decision if this continues. Otherwise continue alternating backlog review with fresh FHERMA practice.
+
+## 2026-12-14 -- FHERMA practice session 19: encrypted comparison via iterated sign approximation (1-NN)
+Built a new FHERMA mock challenge -- "encrypted 1-nearest-neighbor classification" between two reference
+  points, using the classical CKKS comparison trick for the first time this cycle: iterating
+  f(x) = x*(1.5 - 0.5*x^2), which converges to sign(x) for x in (-1,1). This is a genuinely different
+  comparison paradigm from session 10's argmax (a TFHE-style comparator-gate tournament, where "compare" is
+  a boolean primitive) -- CKKS has no native comparator at all, so "compare" here means "approximate sign
+  via a converging polynomial iteration applied to the normalized difference," a real, named technique from
+  the CKKS-comparison literature (Cheon et al.-style).
+Hit and fixed a real circuit-efficiency bug first: the initial implementation wrote the inner term as
+  `(0.5*x2 * -1.0) + 1.5` instead of `1.5 - 0.5*x2` -- an unnecessary extra scalar multiply, since negation-
+  via-subtraction is free but an explicit *-1.0 is a real multiply that costs a level. Confirmed by direct
+  bisection: the clunky form needed n_mid=12 for 3 iterations (4 levels/iteration), the direct-subtraction
+  form needed only n_mid=9 (3 levels/iteration) -- a concrete, reusable lesson about how a ciphertext
+  expression is literally written affecting its real level cost, not just its mathematical meaning.
+Hit a second, more interesting and HONEST finding: the first test seed produced two squared distances with
+  a small gap relative to the normalization bound (normalized diff 0.069), and 3 iterations left the sign
+  approximation at only 0.23 (mask=0.615) instead of converging to +-1 -- not a bug, but the well-known slow-
+  near-zero-convergence property of this exact naive iteration (confirmed in plaintext: this specific gap
+  needed 8 iterations, 24 levels just for the sign step, which would have needed N=65536, too resource-heavy
+  for this session to pursue further). This is precisely WHY real CKKS comparison papers use a COMPOSITE of
+  two different polynomials (one for fast convergence far from zero, a second for refining near the
+  boundary) rather than naively repeating one cubic -- naive iteration's cost scales with how CLOSE the two
+  compared values are, which is a genuinely bad property for a general-purpose comparator whose input gap
+  size is unknown in advance. Picked a different test case (seed 34, well-separated distances, normalized
+  gap 0.405) where only 3 iterations suffice, to get a complete, correct end-to-end run rather than leaving
+  the challenge unresolved: minimal n_mid=12, mask=0.0378 (correctly near 0, "b" is nearer), predicted label
+  0.9622 (rounds correctly to the true label 1).
+Exercise: `mock_challenge_1nn.py` in scratchpad (self-contained, not committed, per established practice).
+Asked: (1) given the near-zero slowdown is a real, literature-acknowledged limitation (not a bug to fix),
+  would building the actual COMPOSITE two-polynomial construction from the literature (rather than naive
+  single-polynomial iteration) be a worthwhile next FHERMA-prep session, to see concretely how much it
+  improves worst-case iteration count for a FIXED precision target regardless of input gap size?; (2) is
+  there a natural way to make the iteration count DATA-INDEPENDENT (a hard requirement for genuine
+  encrypted comparison, since the number of iterations run is itself NOT supposed to leak information about
+  how close the two encrypted values are) -- today's session deliberately picked a favorable seed for the
+  demo, which sidesteps rather than solves this; (3) all earlier carried-forward questions (backlog now 37,
+  two new ones above) remain open and carried forward without repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: today's resolution (picking a better-separated seed) is honest about what it does and doesn't
+  prove -- it demonstrates the MECHANISM works correctly when convergence is good, but does NOT solve the
+  harder, data-independence problem flagged in question (2), which is arguably the more important one for
+  a real FHE comparator (fixed, data-independent cost is often the entire point of using FHE for comparison
+  in the first place). Naming this gap explicitly rather than letting the successful demo imply more than
+  it showed.
+Revisit next time: question (2) above (data-independent iteration count) is the sharper, more important
+  follow-up if this thread continues -- a naive fixed answer is "always run the worst-case iteration count,"
+  but that reintroduces the N=65536 cost problem for every comparison, which is itself worth quantifying.
+  Otherwise continue alternating backlog review with fresh FHERMA practice.
