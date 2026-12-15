@@ -5545,3 +5545,49 @@ Revisit next time: question (2) above (data-independent iteration count) is the 
   follow-up if this thread continues -- a naive fixed answer is "always run the worst-case iteration count,"
   but that reintroduces the N=65536 cost problem for every comparison, which is itself worth quantifying.
   Otherwise continue alternating backlog review with fresh FHERMA practice.
+
+## 2026-12-15 -- Backlog-review session 20: closing both open questions from the sign-approximation comparator
+Resolved both of yesterday's carried-forward questions together, grounded in an actual literature check
+  (WebSearch, not recited from memory, since the exact claim was flagged yesterday as unverified) --
+  Cheon-Kim-Kim (ASIACRYPT 2019/2020, ePrint 2019/1234) and Lee-Lee-No-Kim's minimax-composite refinement
+  (ePrint 2020/834).
+Taught/verified: the search confirmed CKK19's central claim -- composing a single constant-degree polynomial
+  (exactly our f(x)=x*(1.5-0.5x^2)) achieves Theta(log(deg F)) = Theta(log(1/epsilon)) multiplications to
+  resolve gaps down to a target precision epsilon, NOT the linear/polynomial-in-1/epsilon cost yesterday's
+  write-up implicitly worried about. Verified this directly in plaintext rather than trusting the search
+  summary: measured iterations needed to push x=epsilon above 0.9 for epsilon spanning 0.5 down to 0.0001,
+  and fit iterations against log(1/epsilon) -- excellent linear fit (iterations ~ 2.47*log(1/epsilon)+1.26,
+  max residual 0.38 across a range where iteration counts went from 3 to 24). This means yesterday's framing
+  overstated the gap: the technique already built is the asymptotically correct one, not a naive stand-in
+  for something better. The literature's two-different-polynomial-family composite construction (Lee et al.)
+  chiefly optimizes the CONSTANT factor / per-step degree for a FIXED log(1/epsilon) iteration count, not the
+  complexity class itself -- so building it would be a real but secondary efficiency gain, not a fix to a
+  fundamental problem.
+  This also directly answers question (2) (data-independent iteration count): the correct, standard practice
+  is to fix epsilon (the minimum gap the comparator promises to resolve correctly) IN ADVANCE, compute the
+  worst-case iteration count n(epsilon) once via the formula above, and ALWAYS run exactly n(epsilon)
+  iterations regardless of the actual encrypted inputs -- genuinely data-independent, and cheap (log, not
+  linear, in 1/epsilon). Verified this concretely under REAL encryption: fixed SIGN_ITERS=4 (chosen in
+  advance for epsilon=0.3, read off the plaintext table) and ran the IDENTICAL circuit on two cases with very
+  different normalized gaps (0.333 and 0.750) -- both resolved correctly (mask 0.0157 and -0.0000, both
+  correctly near 0; predicted labels 0.9843 and 1.0000, both correctly rounding to the true label), using
+  the SAME fixed iteration count for both, with nothing about the circuit inspecting or adapting to the
+  actual gap size.
+Exercise: `backlog_review_14.py` in scratchpad (self-contained, not committed, per established practice).
+Asked: (1) this closes the comparator thread cleanly and correctly this time (grounded in a checked source,
+  not just reasoning) -- the remaining practical question is whether this cycle should build the Lee et al.
+  two-polynomial-family refinement for the CONSTANT-factor improvement it offers, given FHERMA scoring likely
+  rewards lower absolute level/multiplication counts even when the asymptotic class is unchanged -- worth a
+  session if a good primary-source degree table can be found, otherwise deprioritize since the underlying
+  question is now answered; (2) all earlier carried-forward questions (backlog now 38, two closed today, one
+  new one above) remain open and carried forward without repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: yesterday's write-up treated the data-independence question as a harder, more open problem than
+  it actually is -- a case of under-researching before concluding "needs more work," when a direct literature
+  check (available the whole time) would have shown the standard answer already existed and the technique
+  built that same session was already the right asymptotic shape. A good reminder to check the literature
+  explicitly before framing something as unsolved, not just before asserting a specific numeric claim.
+Revisit next time: question (1) above (whether to build the Lee et al. refinement) is a clean next step if a
+  reliable degree table can be sourced. Otherwise continue alternating backlog review with fresh FHERMA
+  practice.
