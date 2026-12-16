@@ -5591,3 +5591,54 @@ Weak spots: yesterday's write-up treated the data-independence question as a har
 Revisit next time: question (1) above (whether to build the Lee et al. refinement) is a clean next step if a
   reliable degree table can be sourced. Otherwise continue alternating backlog review with fresh FHERMA
   practice.
+
+## 2026-12-16 -- FHERMA practice session 21: encrypted k-means centroid assignment, and two real environment limits found
+Attempted first to resolve yesterday's own flagged follow-up (find a primary-source degree table for the
+  Lee et al. composite-polynomial comparator refinement) via the web-fetch agent, rather than WebSearch's
+  summaries alone -- and hit a genuine, concrete environment constraint: eprint.iacr.org, iacr.org,
+  link.springer.com, arxiv.org, and semanticscholar.org are ALL unreachable from this sandbox (DNS failures
+  on every host tried, consistent with a network allowlist that permits WebSearch's own backend but not
+  direct WebFetch to arbitrary external domains). This is a real limitation discovered, not a missing paper
+  -- correctly deprioritized per yesterday's own contingency ("otherwise deprioritize") rather than inventing
+  numbers to fill the gap.
+Pivoted to fresh FHERMA practice instead: built "encrypted k-means centroid assignment" (finding the nearest
+  of K=3 centroids to a query point), a genuine new synthesis task combining session 10's tournament-
+  reduction structure with Sunday's verified CKKS sign-approximation comparator (reused exactly, not
+  rebuilt) across TWO sequential comparison rounds (3-way tournament: compare centroids 0 vs 1, then the
+  winner vs centroid 2).
+Hit a second real environment limit while sizing the circuit: the full epsilon=0.3 guarantee (SIGN_ITERS=4,
+  needing ~18 levels PER round, 36 total across 2 sequential rounds) cannot fit in this sandbox at ANY N --
+  confirmed N=65536 is not supported by this TenSEAL build AT ALL (fails even with a minimal 3-prime chain,
+  not just at large n_mid), correcting an implicit assumption in yesterday's write-up that it would be
+  available "if needed." N=32768 hard-caps at 19 usable middle primes (880 bits), which cannot hold a
+  36-level circuit regardless of how it's arranged.
+Taught/verified: reduced to SIGN_ITERS=1 (fits within n_mid=15-19) and ran the full 2-round tournament under
+  real encryption on three genuinely well-separated distances (4.0542, 0.4977, 4.1320). Result: predicted
+  index 1.1507 -- correctly rounds to the TRUE nearest-centroid index (1) -- but the reconstructed minimum
+  VALUE, 2.3970, is numerically poor (true value 0.4977; SIGN_ITERS=1 leaves the mask far from a clean 0/1
+  split, so the "minimum" is really a weighted blend, not a selection). This is a genuinely useful, concrete
+  distinction for FHERMA-style scoring: a classification/assignment task that only needs the ARGMIN INDEX
+  (rounds correctly even under a loose, under-converged comparator) is far more forgiving of a tight level
+  budget than a task needing the precise minimum VALUE reconstructed (which needs the comparator to actually
+  converge close to a clean 0/1 mask).
+Exercise: `mock_challenge_kmeans_assign.py` in scratchpad (self-contained, not committed, per established
+  practice).
+Asked: (1) given today's hard level ceiling, would a FHERMA submission doing encrypted k-means assignment
+  across MANY points and MANY centroids be better served by always designing for "index-only" output
+  (tolerant of a loose comparator) and never reconstructing precise distance values under encryption at all,
+  treating the two as genuinely different problems with different achievable precision rather than one
+  general comparator serving both?; (2) now that eprint/arxiv/semanticscholar are confirmed unreachable here,
+  is there a more permissive host (e.g. a .edu mirror, or Google's own cache) worth trying once, or should
+  future literature-verification needs route through WebSearch's own summaries only and treat "exact table
+  from primary source" as generally unavailable in this environment going forward?; (3) all earlier
+  carried-forward questions (backlog now 39, two new ones above, the Lee et al. table question now marked
+  environment-blocked rather than open) remain carried forward without repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: none new today -- two real, concrete environment limits were discovered and handled honestly
+  (deprioritizing rather than guessing at unreachable numbers; scaling down the circuit and reporting the
+  resulting precision tradeoff honestly rather than hiding that SIGN_ITERS=1 gives a poor minimum-value
+  reconstruction).
+Revisit next time: question (2) above (how to handle future literature-verification needs given this
+  environment's network limits) is worth settling once, cheaply, if it comes up again. Otherwise continue
+  alternating backlog review with fresh FHERMA practice.
