@@ -5642,3 +5642,47 @@ Weak spots: none new today -- two real, concrete environment limits were discove
 Revisit next time: question (2) above (how to handle future literature-verification needs given this
   environment's network limits) is worth settling once, cheaply, if it comes up again. Otherwise continue
   alternating backlog review with fresh FHERMA practice.
+
+## 2026-12-17 -- Backlog-review session 22: the index/value asymmetry is a mathematical guarantee, not a tendency
+Quantified yesterday's question #1 (is argmin-INDEX classification more forgiving of a loose comparator than
+  reconstructing the precise minimum VALUE?) properly, rather than relying on yesterday's single anecdote.
+Taught/verified: swept SIGN_ITERS (1 through 6) against seven normalized gap sizes (0.02 to 0.8) in exact
+  plaintext arithmetic first (legitimate and far cheaper, since the mask's classification behavior is a pure
+  function of the iteration map, not of encryption) -- and found classification was CORRECT in every single
+  cell of the table, while the reconstructed value's error varied enormously (from 1.014 down to 0.000)
+  depending on iters and gap. This is not a loose empirical trend: f(x)=x*(1.5-0.5x^2) is an ODD, SIGN-
+  PRESERVING map that is BOUNDED on [-1,1] (it has fixed points at -1,0,1 and monotonically pushes any
+  nonzero x in (-1,1) toward the fixed point matching its own sign, never overshooting past it) -- so the
+  mask's classification (which side of 0.5 it lands on) can NEVER flip for a genuine nonzero gap, at ANY
+  iteration count including zero. Index classification correctness is a PROVABLE mathematical guarantee of
+  this specific comparator family, not merely "more forgiving" -- only the value-reconstruction accuracy is
+  actually iteration-count-dependent.
+  Checked whether this guarantee survives REAL CKKS noise (the exact-arithmetic proof doesn't by itself say
+  anything about a real encrypted circuit): tested gaps down to a normalized 1e-5 (a genuinely tiny margin,
+  exact mask only 7.5e-6 above the 0.5 threshold) under real encryption at n_mid=8, and the decrypted mask
+  matched the exact value to ~6 decimal places every time, never flipping sides. CKKS's noise at scale 2^40
+  is far below the margins this comparator family produces even at iters=1, so the guarantee holds in
+  practice at this precision, not just in theory.
+Exercise: `backlog_review_15.py` and `backlog_review_15b.py` in scratchpad (self-contained, not committed,
+  per established practice).
+Asked: (1) this sign-preservation property is specific to THIS comparator family (odd, bounded, monotone
+  toward +-1) -- would a different construction, e.g. a composite using an EVEN-degree component somewhere
+  (as some literature constructions do for other reasons), risk losing this guarantee near the boundary, and
+  is that a reason to prefer odd/bounded component families specifically for classification-only FHERMA
+  tasks even if a mixed-parity composite is cheaper for value reconstruction?; (2) does this guarantee
+  extend cleanly to the TOURNAMENT case (session 21's 2-round k-means assignment), where the SECOND round's
+  inputs are themselves blended/approximate values from round 1, not clean ground-truth distances -- the
+  proof above assumed both compared values are the TRUE quantities, not already-noisy blends; (3) all
+  earlier carried-forward questions (backlog now 41, two new ones above) remain open and carried forward
+  without repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: yesterday's session reported the index/value asymmetry as an observed tendency from one data
+  point: today's deeper sweep found it is actually a hard guarantee for this comparator family, a case where
+  going one level deeper than the first anecdote turned a soft empirical claim into a precise, provable one
+  -- worth remembering as a general instinct (when a result looks suspiciously clean or universal across a
+  quick sweep, check WHY, since there's often an exploitable structural reason, not coincidence).
+Revisit next time: question (2) above (does the guarantee survive into the tournament/multi-round case,
+  where round 2 compares already-blended values rather than clean ground truth) is the most directly
+  relevant follow-up, given session 21 built exactly that structure. Otherwise continue alternating backlog
+  review with fresh FHERMA practice.
