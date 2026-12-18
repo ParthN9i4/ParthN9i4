@@ -5686,3 +5686,59 @@ Revisit next time: question (2) above (does the guarantee survive into the tourn
   where round 2 compares already-blended values rather than clean ground truth) is the most directly
   relevant follow-up, given session 21 built exactly that structure. Otherwise continue alternating backlog
   review with fresh FHERMA practice.
+
+## 2026-12-18 -- FHERMA practice session 23: the sign-preservation guarantee does NOT survive the tournament
+Directly resolved yesterday's question #2 -- does session 22's proven single-comparison classification
+  guarantee extend to session 21's 2-round k-means tournament, where round 2 compares an already-blended
+  (imperfectly converged) value against a clean ground-truth value, not two clean values?
+Built a Monte Carlo stress test (5000 random (d0,d1,d2) triples per iteration count, plaintext arithmetic --
+  legitimate and cheap, since session 22 confirmed the comparator's behavior is a pure function of the
+  iteration map, not of encryption) measuring how often the tournament's FINAL predicted index actually
+  matches the true argmin.
+Taught/verified: the guarantee does NOT survive, and the gap is large, not marginal. At iters=1 (the setting
+  session 21 actually used, which happened to pick a well-separated, lucky example), tournament accuracy
+  across random triples was only 60.86% -- a 39% ERROR RATE, utterly unlike the zero-error guarantee proven
+  for a single clean comparison at ANY iteration count (session 22). Accuracy rose with iterations (72.5% at
+  2, 82.2% at 3, 87.9% at 4, 92.1% at 5, 95.2% at 6, 98.0% at 8, 99.0% at 10, 99.5% at 12, 99.8% at 15,
+  99.98% at 20) but never reaches a hard 100% at any finite count, consistent with there always being some
+  nonzero probability of a near-exact tie for continuous random inputs that no finite iteration count can
+  guarantee resolving -- the tournament case has NO analogue of the single-comparison's structural guarantee.
+  The mechanism: round 1's winner01 = mask01*d0 + (1-mask01)*d1 is a CONVEX COMBINATION of d0 and d1 (always
+  correctly ordered in sign per session 22, but not necessarily close to the true min(d0,d1) unless mask01 has
+  nearly fully converged to 0 or 1) -- when d0 and d1 are close to each other, winner01 sits roughly midway
+  between them regardless of which is truly smaller, and THAT imprecise blend is what gets compared against
+  d2 in round 2. If winner01's blend lands on the wrong side of d2 (easily possible when d2 is between the
+  blend and the true min), the final answer is wrong even though round 1's own soft comparison was, in its
+  own sign-preserving sense, never "incorrect."
+  Confirmed this is a genuine circuit behavior, not a plaintext-model artifact: reproduced one of the
+  iters=1 Monte Carlo failures (d=[0.9157, 9.359, 5.2609], true_idx=0) under REAL encryption at n_mid=19 --
+  decrypted predicted index 0.5794, rounding to 1 (WRONG), matching the plaintext prediction to 6+ decimal
+  places.
+  This corrects session 21's conclusion directly: its one successful example (well-separated distances,
+  SIGN_ITERS=1) was NOT representative of general tournament reliability -- it happened to avoid the failure
+  mode this session found affects roughly 2 in 5 random cases at that same iteration count.
+Exercise: `mock_challenge_tournament_stress.py` in scratchpad (self-contained, not committed, per established
+  practice).
+Asked: (1) given tournaments need roughly 15-20 iterations for ~99.8%+ reliability (vs. a PROVEN zero-error
+  guarantee for one clean comparison at any iteration count), and this session's own level-budget ceiling
+  (N=32768, ~19 usable levels) can't even hold ONE round at that iteration count let alone two sequential
+  rounds -- does this mean the sign-approximation-tournament approach to encrypted k-means/argmin over K>2
+  items is fundamentally impractical in this sandbox's resource envelope, and would a genuinely different
+  algorithmic approach (e.g., comparing all pairs independently against INDEPENDENT ground-truth values
+  rather than chaining through blended winners, trading more comparisons for each one being a clean single-
+  comparison with the proven guarantee) be the right fix rather than just running more iterations per round?;
+  (2) all earlier carried-forward questions (backlog now 43, one closed today, one new one above) remain
+  open and carried forward without repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: session 21 drew a real, false conclusion (equivalent to "the tournament correctly identifies the
+  nearest centroid") from a single successful run without stress-testing across random inputs -- exactly the
+  kind of premature generalization this engagement has flagged before (Dec 16's own write-up), but this time
+  the error propagated into a full session's conclusion rather than being caught within the same session.
+  Direct lesson: a single successful encrypted run demonstrates the MECHANISM works, not that it is reliable
+  -- reliability claims need a sweep, and ideally the cheap plaintext version of that sweep should run BEFORE
+  writing up a single lucky result as a general finding, not two days after.
+Revisit next time: question (1) above (independent-comparisons-against-ground-truth as a structural fix,
+  rather than chaining through blended winners) is the most important next step -- it would directly test
+  whether avoiding compounded blends restores something closer to the single-comparison guarantee for K>2
+  argmin. Otherwise continue alternating backlog review with fresh FHERMA practice.
