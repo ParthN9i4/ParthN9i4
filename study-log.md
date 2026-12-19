@@ -5742,3 +5742,55 @@ Revisit next time: question (1) above (independent-comparisons-against-ground-tr
   rather than chaining through blended winners) is the most important next step -- it would directly test
   whether avoiding compounded blends restores something closer to the single-comparison guarantee for K>2
   argmin. Otherwise continue alternating backlog review with fresh FHERMA practice.
+
+## 2026-12-19 -- Backlog-review session 24: the independent-comparisons "fix" mostly doesn't work
+Tested yesterday's proposed structural fix directly: compare ALL PAIRS among K=3 items independently
+  against CLEAN ground-truth values (m01=compare(d0,d1), m02=compare(d0,d2), m12=compare(d1,d2), never
+  chaining through a blended intermediate "winner" the way session 21/23's sequential tournament does),
+  then combine the three independently-correct-signed masks into a final index via a weighted-vote formula
+  (w0=m01*m02, w1=(1-m01)*m12, w2=(1-m02)*(1-m12), idx=(0*w0+1*w1+2*w2)/(w0+w1+w2)).
+Taught/verified: ran the SAME 5000-trial Monte Carlo sweep as yesterday, side by side, for both approaches
+  across iters=1 to 20. The independent approach is only MARGINALLY better at low iteration counts (66.08%
+  vs 60.86% at iters=1; 76.26% vs 72.54% at iters=2; 84.12% vs 82.20% at iters=3) and the gap shrinks fast,
+  becoming negligible by iters=6 (95.52% vs 95.16%) and essentially IDENTICAL from iters=8 onward (98.20%
+  vs 98.16% at 8; 99.86% vs 99.86% at 15; 99.98% vs 99.98% at 20). This DIRECTLY REFUTES the hypothesis
+  yesterday's write-up proposed: avoiding chained blends does NOT meaningfully fix the reliability problem,
+  it is at best a small constant-factor improvement at low iteration counts, not the qualitative fix hoped
+  for.
+  Understood why: even though each pairwise mask's SIGN is individually guaranteed correct (session 22),
+  the COMBINATION step (the weighted-vote formula, or equally the tournament's sequential blend) still
+  requires the masks themselves to be numerically close to 0 or 1 to reconstruct the correct DISCRETE index
+  reliably -- a mask sitting at 0.6 instead of 1.0 is "correctly signed" but still injects real uncertainty
+  into whatever formula converts three such masks into one index. There is no combinatorial trick that
+  bypasses needing the underlying comparisons to actually converge; the chaining-vs-independent distinction
+  mattered less than yesterday's hypothesis assumed, because the real constraint is simply "do the
+  individual comparisons have enough iterations," not "how are the comparisons' outputs combined."
+  This means: for encrypted multi-way argmin over K>2 items, the iteration-count requirement found in
+  session 23 (roughly 15-20 for ~99.8%+ reliability) is not an artifact of the sequential-tournament
+  architecture specifically -- it is close to the REAL cost of reliable K-way argmin via this comparator
+  family, regardless of how the pairwise results are combined. Yesterday's framing of "a genuinely different
+  algorithmic approach" as the likely fix was too optimistic; the fix is simply budgeting for the iteration
+  count the single comparisons actually need, which session 21's level-budget ceiling (N=32768) cannot
+  support for K=3 at these iteration counts (confirmed infeasible already in session 21).
+Exercise: `backlog_review_16.py` in scratchpad (self-contained, not committed, per established practice).
+Asked: (1) given both combination strategies need the SAME real iteration count for reliability, is there
+  a genuinely different comparator FAMILY (not just a different combination structure) that could offer a
+  better reliability-per-level tradeoff for K-way argmin specifically -- e.g. a composite construction from
+  the literature yesterday couldn't verify (still environment-blocked), or a fundamentally different
+  primitive like a one-hot "soft indicator" built differently -- worth a dedicated investigation, or is
+  15-20 iterations simply the honest cost of this general class of techniques and FHERMA submissions should
+  budget for it (meaning K-way argmin over non-trivial K may be a genuinely expensive category of challenge,
+  not an engineering-cleverness problem)?; (2) all earlier carried-forward questions (backlog now 45, one
+  closed today with a corrective/negative result, one new one above) remain open and carried forward
+  without repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: yesterday's proposed fix was a reasonable hypothesis but untested when proposed -- today's test
+  shows it was mostly wrong, which is a useful and honest correction, but also a reminder that a plausible-
+  sounding mechanism-level explanation ("the chaining is what causes the error") is itself a claim needing a
+  direct comparative test, not just a structural argument, before being treated as the likely fix. Good that
+  it WAS tested quickly rather than assumed and carried forward as settled.
+Revisit next time: question (1) above (is there a fundamentally different, more level-efficient comparator
+  family for K-way argmin) is the natural next step if this thread continues -- though it is now reasonably
+  likely the honest answer is "this category is just expensive," which is itself a useful, reportable
+  FHERMA-prep conclusion. Otherwise continue alternating backlog review with fresh FHERMA practice.
