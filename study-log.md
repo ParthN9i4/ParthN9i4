@@ -5794,3 +5794,58 @@ Revisit next time: question (1) above (is there a fundamentally different, more 
   family for K-way argmin) is the natural next step if this thread continues -- though it is now reasonably
   likely the honest answer is "this category is just expensive," which is itself a useful, reportable
   FHERMA-prep conclusion. Otherwise continue alternating backlog review with fresh FHERMA practice.
+
+## 2026-12-21 -- FHERMA practice session 25: a "different" comparator family turns out to be the same one in disguise
+Note: yesterday's session (2026-12-20) was interrupted by an environment/container restart before any
+  finding was written up or committed -- the in-progress work (an initial look at Newton-Raphson-based sign
+  approximation) produced no logged entry and is treated as not having happened for study-log purposes. This
+  entry redoes that investigation properly from scratch, now completed.
+Continued backlog question #1 (is there a genuinely different comparator family with a better reliability-
+  per-level tradeoff than x*(1.5-0.5x^2), the family used throughout sessions 19-24?) by building the
+  classical "fast inverse square root" Newton-Raphson iteration as a candidate: y_{n+1}=y_n*(1.5-0.5*v*y_n^2)
+  for y=1/sqrt(v), v=x^2+eps, then sign(x)~=x*y_converged. Chosen specifically because it is elementary and
+  well-established (not something needing the still-blocked primary-source literature) and because this
+  engagement already has verified NR-reciprocal machinery (built in the softmax session) to draw on.
+First found and fixed a real convergence-basin bug: NR for 1/sqrt(v) converges locally only when
+  0 < y0*sqrt(v) < sqrt(3); since v=x^2+eps ranges up to ~1 for |x| near 1, the BINDING constraint is
+  y0 < sqrt(3)~=1.732 (not a small-v concern, since small v only slows convergence, never breaks it). A
+  naive y0=5.0 tried initially exceeds this for v as large as 0.25 (sqrt(3/0.25)=3.46<5) and diverges
+  catastrophically (observed blowing up to +-8.75e34 with the WRONG sign) -- corrected to y0=1.0, safely
+  inside the bound for all relevant v, which converges cleanly.
+Taught/verified the real finding: comparing NR's output against v1's at matched raw iteration counts showed
+  the masks agree to 4+ decimal places at every iteration count tested (e.g. iters=3: v1=0.6642, NR=0.6641).
+  This is NOT a coincidence -- proved it algebraically: with y0=1, NR's first step gives y1=1.5-0.5v, so
+  x*y1 = x*(1.5-0.5x^2) = v1(x) EXACTLX. By induction (substituting z=x*y_n and checking x*y_{n+1} =
+  z*(1.5-0.5*z^2) = v1(z)), x*y_n equals the n-fold COMPOSITION of v1 applied to x, for every n. The "new"
+  construction is mathematically identical to the existing one, just computed through an extra layer of
+  indirection (tracking y=1/sqrt(v) and multiplying by x at the end, instead of directly iterating on x) --
+  and that indirection costs 4 multiplies per iteration (yn^2, v*yn^2, 0.5*(v*yn^2), yn*inner) instead of
+  v1's 3 (x^2, 0.5*x^2, x*inner), for ZERO improvement in what it actually computes. Confirmed the practical
+  consequence via the same Monte Carlo tournament framework at a level-matched budget: v1 at 6 iterations (18
+  levels) reached 94.96% tournament accuracy, while NR at a roughly-matched 17 levels (4 iterations) only
+  reached 88.28% -- strictly worse, exactly because the extra per-iteration cost buys nothing.
+  This conclusively answers (for this specific candidate) backlog question #1: Newton-Raphson-for-inverse-
+  sqrt is not a genuinely different, more level-efficient comparator family -- it degenerates to the same
+  dynamics already in use, with a less efficient implementation. A good, complete negative result explained
+  by a real proof, not just an observed near-match.
+Exercise: `mock_challenge_nr_sign.py` in scratchpad (self-contained, not committed, per established
+  practice; written freshly after the restart since the prior scratchpad directory no longer exists).
+Asked: (1) given this specific "different" idea reduces algebraically to the SAME map, is it worth checking
+  whether this is true more GENERALLY -- i.e., does EVERY Newton-Raphson-style iteration for approximating a
+  function via its reciprocal/inverse-sqrt necessarily collapse to a direct polynomial iteration on the
+  original variable, for some choice of y0, meaning "try NR instead" is never actually going to produce a
+  new comparator family this way, and genuinely different families would need to come from a structurally
+  different derivation (e.g. actual minimax fitting per iteration stage, which is what the still-inaccessible
+  literature does) rather than from re-deriving the same functional form through a different route?; (2) all
+  earlier carried-forward questions (backlog now 46, one closed today for this specific candidate, one new
+  one above) remain open and carried forward without repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: none new today from the comparator finding itself (a clean, well-explained result) -- but noting
+  the environment interruption from yesterday transparently rather than silently absorbing or hiding the gap
+  in the record, consistent with this log's own stated purpose as the daily routine's only memory.
+Revisit next time: question (1) above (is "try a reciprocal/NR-based reformulation" a structurally dead end
+  for finding new comparator families, as opposed to genuinely new polynomial derivations) is the natural
+  next step, though it increasingly points toward "the honest cost is what it is for this general technique,
+  and the literature's specific minimax-fitted composites -- still unverifiable here -- are the only real
+  lever left." Otherwise continue alternating backlog review with fresh FHERMA practice.
