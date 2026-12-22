@@ -5849,3 +5849,51 @@ Revisit next time: question (1) above (is "try a reciprocal/NR-based reformulati
   next step, though it increasingly points toward "the honest cost is what it is for this general technique,
   and the literature's specific minimax-fitted composites -- still unverifiable here -- are the only real
   lever left." Otherwise continue alternating backlog review with fresh FHERMA practice.
+
+## 2026-12-22 -- Backlog-review session 26: a genuinely different (not reformulated) polynomial, still doesn't win
+Directly tested yesterday's question #1 -- is "try a different derivation" (as opposed to a reformulation
+  like Sunday's NR attempt, which collapsed to the same map) actually possible, and if so, does it help?
+Derived a genuinely different odd polynomial from scratch (not citing or reformulating anything): solved for
+  g(x)=a*x-b*x^3+c*x^5 satisfying g(1)=1, g'(1)=0, AND g''(1)=0 (cubic-order tangency to sign at the fixed
+  point, one order higher than v1's g'(1)=0-only, quadratic-order contact). Three equations, three unknowns,
+  solved by hand: a-b+c=1, a-3b+5c=0, -6b+20c=0 -> b=(10/3)c, a=5c, c=3/8, b=5/4, a=15/8. Verified numerically
+  that the solved polynomial actually satisfies all three conditions (g5(1)=1.0 exactly; numerical derivative
+  at 1 is 0) and stays bounded on [0,1] (max value exactly 1.0, no overshoot) -- a real, independently-
+  checked construction, not an assertion.
+Taught/verified: g5 does have a genuinely faster per-ITERATION escape rate from zero (g5'(0)=1.875 vs v1's
+  1.5), confirming the cubic-tangency design achieved its intended local property. But computing g5 costs 5
+  multiplies/iteration (x^2, x^4=x2^2, b*x2, c*x4, x*inner) vs v1's 3 -- and on a LEVEL-matched basis (the
+  only basis that matters for an actual FHE circuit budget), g5 is WORSE at every epsilon tested: eps=0.001
+  needs v1=18 iters (54 levels) vs g5=12 iters (60 levels); eps=0.1 needs v1=21 levels vs g5=25; the gap is
+  consistent across the whole range tested. The extra per-step escape speed doesn't pay for its own higher
+  construction cost. A rough asymptotic check (levels-per-log(1/eps): v1 ~ 3/ln(1.5)=7.40, g5 ~
+  5/ln(1.875)=7.96) matches the empirical numbers and explains why: degree-5's 1/3 extra cost per step
+  outweighs its ~1.29x faster escape rate.
+  This resolves yesterday's question with a cleaner, more complete answer than a flat "dead end": genuinely
+  different (non-reformulation) polynomial families CAN be constructed from scratch and verified without the
+  blocked literature -- the NR collapse was specific to that one reformulation trick, not evidence that
+  construction itself is impossible. But the NATURAL next thing to try (a higher-degree, higher-tangency-
+  order single polynomial) does not actually improve the level-efficiency of this comparator -- it is a real,
+  if modest, example of a genuine alternative that still loses on the metric that matters. This suggests the
+  literature's actual lever (per last week's WebSearch summary: compositing TWO DIFFERENT polynomial
+  families, one for far-from-zero, one for near-boundary refinement) is a structurally different kind of
+  move than "use one better single polynomial," not just a fancier version of the same idea -- worth keeping
+  that distinction precise rather than treating "try a higher-degree polynomial" and "try a two-family
+  composite" as the same kind of attempt.
+Exercise: `backlog_review_17.py` in scratchpad (self-contained, not committed, per established practice).
+Asked: (1) given a single-polynomial degree increase doesn't help here, and NR-reformulation doesn't produce
+  anything new, is a genuinely DIFFERENT structural idea -- implementing an actual TWO-STAGE composite
+  (a cheap, low-degree "escape" polynomial run for a few iterations, FOLLOWED by a different, possibly
+  higher-degree "refinement" polynomial for a few more, picked by trial-and-error rather than needing the
+  blocked literature's exact optimized values) worth building and testing directly, since the STRUCTURAL
+  idea (two different functions in sequence) doesn't require the literature's specific numbers to try, just
+  the general shape?; (2) all earlier carried-forward questions (backlog now 48, one closed today, one new
+  one above) remain open and carried forward without repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: none new today -- a clean, fully independent derivation and a decisive, well-explained negative
+  result.
+Revisit next time: question (1) above (building a two-stage composite without needing the exact literature
+  parameters, just the general idea) is the natural and most promising next step, since it tests the
+  STRUCTURAL idea directly rather than continuing to probe single-polynomial variants. Otherwise continue
+  alternating backlog review with fresh FHERMA practice.
