@@ -5897,3 +5897,51 @@ Revisit next time: question (1) above (building a two-stage composite without ne
   parameters, just the general idea) is the natural and most promising next step, since it tests the
   STRUCTURAL idea directly rather than continuing to probe single-polynomial variants. Otherwise continue
   alternating backlog review with fresh FHERMA practice.
+
+## 2026-12-23 -- FHERMA practice session 27: a narrow-range-tuned refinement stage gives no improvement, understood exactly why
+Continued the two-stage composite idea directly (yesterday's question #1), testing the specific hypothesis
+  that a coefficient tuned for a NARROW input range (applied only after an escape stage already pushes the
+  value past some threshold) could be more aggressive than v1's globally-safe a=1.5, within the same
+  one-parameter odd-cubic family g(x)=a*x-(a-1)*x^3 (forcing g(1)=1 for any a, as this cycle has used
+  throughout).
+Searched numerically for the largest 'a' keeping g(x) bounded (no overshoot above 1) when restricted to
+  x in [0.3, 1] (rather than the full [-1,1] v1 must handle) -- found the search returns a=1.500 exactly,
+  identical to v1's own coefficient. Understood precisely why, rather than treating it as a coincidence:
+  the overshoot constraint is driven entirely by behavior NEAR x=1 (where g'(1)=0 is required so the map
+  doesn't overshoot past the fixed point), and that local condition is a property of the function at x=1
+  itself, independent of how far the domain extends toward 0. Narrowing the lower bound of the domain never
+  relaxes a constraint anchored at the upper end -- so for THIS one-parameter family (any odd cubic forced
+  through g(1)=1), there is NO room to gain from range-restriction; v1's coefficient is already optimal for
+  every sub-range ending at 1, not just the full range.
+Taught/verified: ran the full two-stage composite (v1 for escape 0->0.3, then the "refined" cubic for
+  0.3->target) against v1-used-alone for five epsilon targets, and the iteration/level counts were IDENTICAL
+  in every case (e.g. eps=0.001: composite=15+3=18 iters/54 levels, v1-only=18 iters/54 levels) -- not just
+  close, exactly equal, confirming the two stages reduce to the same function throughout.
+  This is a clean, fully-understood negative result that narrows down what the literature's actual two-
+  polynomial-family technique must be doing differently: it cannot simply be "the same constrained family,
+  tuned to a narrower domain" (ruled out today, with a precise mechanical reason). It must involve a
+  genuinely different degree of freedom -- most plausibly relaxing the exact-fixed-point-at-1 requirement
+  (letting the refinement stage's own fixed point, or its behavior near 1, be shaped by minimax fitting
+  rather than an exact algebraic constraint), which is a qualitatively different kind of construction than
+  anything tried this week (sessions 25-27 all kept g(1)=1 exact). This is a more specific, falsifiable
+  hypothesis for what remains untested, not just a general gesture at "the literature does something
+  smarter."
+Exercise: `mock_challenge_two_stage.py` in scratchpad (self-contained, not committed, per established
+  practice).
+Asked: (1) is it worth trying a refinement-stage polynomial that does NOT force g(1)=1 exactly -- e.g. a
+  cubic chosen to minimize maximum error against a target constant (say 0.99 or some value close to 1) over
+  [threshold, 1] via a basic least-squares or minimax fit (reusing this engagement's own from-scratch Remez
+  implementation, already built and verified for a different purpose, rather than needing the blocked
+  literature) -- to see if relaxing that one specific constraint is actually what unlocks an improvement,
+  which would be a clean, decisive test of the sharper hypothesis above; (2) all earlier carried-forward
+  questions (backlog now 50, one closed today, one new one above) remain open and carried forward without
+  repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: none new today -- a precisely understood, mechanically explained negative result, narrowing the
+  search space for what might actually work rather than just adding another "tried X, didn't help" entry to
+  the pile without a reason attached.
+Revisit next time: question (1) above (relaxing the exact-fixed-point constraint via the engagement's own
+  verified Remez tool) is now the most well-targeted next test of this whole week-long thread, since it
+  isolates the ONE remaining untested degree of freedom precisely. Otherwise continue alternating backlog
+  review with fresh FHERMA practice.
