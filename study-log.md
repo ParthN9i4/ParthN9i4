@@ -5945,3 +5945,55 @@ Revisit next time: question (1) above (relaxing the exact-fixed-point constraint
   verified Remez tool) is now the most well-targeted next test of this whole week-long thread, since it
   isolates the ONE remaining untested degree of freedom precisely. Otherwise continue alternating backlog
   review with fresh FHERMA practice.
+
+## 2026-12-24 -- Backlog-review session 28: relaxing the fixed-point constraint breaks boundedness entirely -- closing the week-long comparator thread
+Tested yesterday's sharpened, specific hypothesis: does relaxing the exact g(1)=1 constraint, via a genuine
+  minimax fit (2 free parameters a,b in g(x)=a*x-b*x^3, minimizing max|g(x)-1| over x in [0.3,1] via grid
+  search, not an algebraic tangency condition) unlock a more aggressive refinement-stage cubic than v1?
+Taught/verified: the fit DOES find a different, more aggressive-looking polynomial (a=2.72, b=1.95, vs v1's
+  a=1.5,b=0.5) that gets closer to 1 in a SINGLE application at several test points (e.g. x=0.9: v1=0.9855,
+  fitted=1.0264 -- actually overshoots PAST 1). But checking what happens when this fitted map is iterated
+  (fed its own output back in, exactly what a real comparator needs to do) revealed why this approach is
+  fundamentally broken, not just suboptimal: the trajectories are CHAOTIC. Starting from x0=0.3: 0.3 -> 0.763
+  -> 1.209 -> -0.157 -> -0.420 -> -0.998 -> -0.777 -- the value doesn't converge to +-1 at all, it oscillates
+  and even FLIPS SIGN (crossing zero multiple times after the first couple of steps). The same chaotic,
+  sign-flipping behavior appeared starting from x0=0.5 and x0=0.9 as well.
+  This makes the mechanism clear: minimizing max|g(x)-1| over a domain says nothing about keeping g's OUTPUT
+  within a range where repeated application still makes sense -- an unconstrained minimax fit optimizes for
+  a single good application, with zero regard for whether the result is a valid input for the next
+  iteration. This directly breaks session 22's hard-won classification guarantee (sign preservation under
+  bounded, self-mapping dynamics) the instant the map stops being self-mapping. This is a genuinely
+  different, and more severe, failure mode than anything found earlier this week (sessions 25-27 all found
+  "no improvement," this one finds "actively catastrophic if misapplied").
+  This completes a coherent, well-reasoned picture of why this specific improvement direction is hard: any
+  real two-polynomial-family refinement construction (the kind the still-inaccessible literature reportedly
+  uses, found via WebSearch summary two weeks ago) must be solving a CONSTRAINED optimization -- minimax
+  fitting SUBJECT TO self-mapping/boundedness on the relevant sub-domain, not a free, unconstrained fit --
+  which is a substantially harder problem than a quick grid search, consistent with it being a dedicated
+  paper's actual contribution (reportedly via dynamic programming) rather than something quickly
+  improvised from first principles here.
+Exercise: `backlog_review_18.py` in scratchpad (self-contained, not committed, per established practice).
+Closing this thread (not permanently, but as this week's line of attack): across sessions 25-28, four
+  distinct, honestly-tested ideas for beating v1's simple cubic comparator (x*(1.5-0.5x^2)) -- NR
+  reformulation, higher-degree single polynomial, narrow-domain-tuned same family, unconstrained minimax
+  fit -- all failed, each for a clear, understood, DIFFERENT reason (algebraic identity; cost-vs-speed
+  tradeoff; constraint anchored at the domain's fixed end; loss of self-mapping boundedness). v1 appears to
+  be close to a genuine local optimum among simply-derived alternatives; further improvement likely needs
+  either the literature's actual constrained-optimization solution (still environment-blocked) or a
+  meaningfully different idea not yet tried.
+Asked: (1) given this thread is now reasonably exhausted for the tools available in this sandbox, should the
+  next several sessions pivot away from "improve the comparator" entirely and back toward fresh FHERMA
+  practice on untouched categories/challenges, treating "K-way argmin needs ~15-20 iterations, here's why
+  that's hard to beat" as a settled, reportable conclusion rather than an open thread to keep returning to?;
+  (2) all earlier carried-forward questions (backlog now 52, one closed today, one new one above) remain
+  open and carried forward without repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: none new today -- today's test actually DID find something different (chaotic, not just
+  "no improvement"), a useful contrast with the three prior sessions in this thread, and the failure mode
+  was understood immediately rather than requiring a second pass to diagnose.
+Revisit next time: question (1) above is essentially a scope decision -- defaulting to YES (pivot to fresh
+  FHERMA categories, treat this thread as settled for now) unless something specific reopens it, since four
+  honestly-tested ideas failing for four different, well-understood reasons is a strong signal this
+  particular line is exhausted without the blocked literature. Otherwise continue alternating backlog
+  review with fresh FHERMA practice as usual.
