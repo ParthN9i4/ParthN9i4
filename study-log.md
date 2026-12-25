@@ -5997,3 +5997,43 @@ Revisit next time: question (1) above is essentially a scope decision -- default
   honestly-tested ideas failing for four different, well-understood reasons is a strong signal this
   particular line is exhausted without the blocked literature. Otherwise continue alternating backlog
   review with fresh FHERMA practice as usual.
+
+## 2026-12-25 -- FHERMA practice session 29: encrypted PCA (first + second component via deflation)
+Pivoted to fresh FHERMA practice per yesterday's proposal (the comparator-family thread, sessions 25-28,
+  was reasonably exhausted for this sandbox's tools). Built "encrypted PCA" -- the first genuinely new
+  FHERMA-style challenge in a week, extending session 15's dominant-eigenvector power iteration to recover
+  BOTH the first and second principal components, via deflation (A' = A - lambda1*v1_hat(x)v1_hat, then
+  power iteration again on A').
+Environment note: this session started in a freshly-restarted container with no repo and no TenSEAL
+  installed at all (`ModuleNotFoundError`) -- re-cloned the repo and reinstalled TenSEAL (now version 0.3.18,
+  vs whatever version this engagement started with weeks ago; no behavior differences noticed, but worth
+  flagging as a possible silent version drift across this multi-week engagement's many container restarts).
+Methodological choice, stated upfront rather than glossed over: computing lambda1 and normalizing v1 fully
+  under encryption would need an encrypted reciprocal (another Newton-Raphson stage -- this week's budget
+  constraints made clear how expensive that gets). This build decrypts v1 after stage 1 to form the
+  deflation matrix in plaintext, then re-encrypts A' for stage 2 -- a legitimate staged-protocol
+  simplification for a first version, explicitly not a claim of a fully non-interactive single circuit.
+Taught/verified: ran the full two-stage pipeline on a symmetric, diagonally-dominant 3x3 matrix with real,
+  well-separated eigenvalues (true: 4.7062, 3.6414, 0.6333). Stage 1 (4 encrypted power iterations, N=16384,
+  n_mid=7, reusing session 15's exact level budget) recovered v1_hat=[-0.240,-0.971,0.011] (true
+  [-0.314,-0.948,0.049]) with lambda1=4.6984 (true 4.7062, within 0.2%). Deflation correctly suppressed the
+  dominant mode in a plaintext sanity check (A_deflated's own eigenvalues: 3.65, 0.63, 0.0023 -- the near-
+  zero third value confirms the rank-1 subtraction worked as intended). Stage 2 (same budget, fresh random
+  start vector, run on A_deflated) recovered v2_hat=[0.880,-0.197,-0.433] (true [0.849,-0.303,-0.433]) with
+  lambda2=3.6544 (true 3.6414, vs original A via Rayleigh quotient, within 0.4%). Orthogonality check
+  v1_hat.v2_hat=-0.0249, reasonably close to the ideal 0 given only 4 iterations and v1's own approximation
+  error feeding into the deflation.
+Exercise: `mock_challenge_pca.py` in scratchpad (self-contained, not committed, per established practice).
+Asked: (1) would a fully-encrypted deflation (computing lambda1 and the normalization via an encrypted NR
+  reciprocal, avoiding the plaintext decrypt-recompute-reencrypt step) be worth building as a follow-up,
+  given this week's work already established the real level cost of NR reciprocal (from the softmax
+  session) -- likely feasible to estimate the total added budget directly from known pieces rather than
+  needing fresh exploration?; (2) all earlier carried-forward questions (backlog now 53, one new one above)
+  remain open and carried forward without repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: none new today -- a clean, successful build with an honestly-stated methodological
+  simplification, not hidden or glossed over.
+Revisit next time: question (1) above (fully-encrypted deflation) is a reasonable next step if PCA work
+  continues; otherwise keep alternating backlog review with fresh FHERMA practice on other untouched
+  categories.
