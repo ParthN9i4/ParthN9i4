@@ -6037,3 +6037,48 @@ Weak spots: none new today -- a clean, successful build with an honestly-stated 
 Revisit next time: question (1) above (fully-encrypted deflation) is a reasonable next step if PCA work
   continues; otherwise keep alternating backlog review with fresh FHERMA practice on other untouched
   categories.
+
+## 2026-12-26 -- Backlog-review session 30: verifying the real cost of fully-encrypted PCA deflation
+Resolved yesterday's question #1 -- is fully-encrypted deflation (computing lambda1 via an encrypted NR
+  reciprocal, avoiding session 29's plaintext decrypt-recompute-reencrypt step) actually feasible here?
+Hand-counted first (per this engagement's now-familiar pattern of checking hand-counts rather than trusting
+  them): Av1(1) + s=v1.v1(1) + t=(Av1).v1(1) + NR reciprocal of s, 4 iterations x 2 levels(8) + (1/s)^2(1) +
+  c=t*(1/s^2)(1) + outer=v1(x)v1(1) + c*outer(1) = 15 levels for the deflation arithmetic alone, beyond the
+  power-iteration stage's own 4 levels -- suggesting ~19 total for one full stage + deflation, right at
+  N=32768's ~19-level ceiling, and genuinely tight for the full two-stage pipeline (~23 total).
+Built and bisected the deflation arithmetic in isolation (not the full matrix pipeline, to keep the test
+  fast and memory-safe) -- hit two real API bugs along the way, both fixed and worth noting for future
+  TenSEAL work: (1) `.sum_batch().sum()` is wrong for a plain column-vector tensor (caused an "unsupported
+  operation" error); plain `.sum()` alone correctly sums a [3,1] tensor to a scalar. (2) encrypting the NR
+  seed as `[[y0]]` (shape [1,1]) doesn't broadcast against a `.sum()` result (shape [1]) -- `ckks_tensor(ctx,
+  [y0])` (shape [1]) is needed to match.
+Taught/verified: once fixed, the REAL minimal n_mid for the deflation chain alone is 12, not the hand-
+  counted 15 -- a 3-level overcount, in the FAVORABLE direction this time (unlike several past sessions'
+  overcounts that undershot). This changes the practical conclusion meaningfully: a full fully-encrypted
+  deflation step (power-iteration stage 1's 4 levels + deflation's real 12) needs roughly 16 levels, not 19,
+  leaving real margin within N=32768's ~19-level ceiling for at least stage 1 + full deflation, and putting
+  the complete two-stage pipeline (add stage 2's own ~4 levels, ~20 total) right at the boundary rather than
+  clearly over it. The exact source of the 3-level saving wasn't traced to a specific operation this
+  session (several of the quantities involved share the same fresh, unmodified enc_v1 at matched levels,
+  which this week's level-mismatch findings suggest may avoid some of the switching overhead a fully
+  independent hand-count would assume) -- flagged as understood in outline, not in full mechanical detail.
+  Accuracy at n_mid=12 (max err=0.16017 against the true deflation matrix) is not great, suggesting 4 NR
+  iterations may be under-converged for this use case -- a real precision-vs-level tradeoff for any actual
+  build, not just a level-count question.
+Exercise: `backlog_review_19.py` in scratchpad (self-contained, not committed, per established practice).
+Asked: (1) is the 3-level favorable discrepancy (hand-count 15, real 12) worth tracing to its exact source,
+  given this week has thoroughly explained several OTHER hand-count discrepancies already (the NR-mismatch
+  invariant sessions) -- or is "real numbers beat hand-counts, confirmed again" sufficient without another
+  full mechanistic investigation, given the broader point (check, don't just count) is already well-
+  established?; (2) given accuracy at n_mid=12 was mediocre, would 5-6 NR iterations (adding 2-4 more
+  levels, likely pushing the full two-stage pipeline over N=32768's ceiling) be worth it, or is 4 iterations
+  genuinely the practical ceiling for a from-scratch full build here?; (3) all earlier carried-forward
+  questions (backlog now 55, two new ones above) remain open and carried forward without repeating them.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: none new today beyond the two real, now-fixed TenSEAL API bugs (sum_batch misuse, tensor shape
+  mismatch) -- both caught by actually running the code rather than assuming the API calls were correct,
+  consistent with this engagement's standing practice.
+Revisit next time: question (2) above (NR-iteration-count vs level-budget tradeoff for the full pipeline)
+  is the natural next step if PCA work continues. Otherwise keep alternating backlog review with fresh
+  FHERMA practice.
