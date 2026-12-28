@@ -6131,3 +6131,57 @@ Weak spots: none new today -- a clean, honestly-reported finding that corrects t
 Revisit next time: question (1) above (an intermediate, partially-encrypted staging option) is a reasonable
   next step if PCA work continues. Otherwise continue alternating backlog review with fresh FHERMA practice
   on other categories.
+
+## 2026-12-28 -- Backlog-review session 32: the real missing middle ground for PCA deflation
+Resolving yesterday's question #1 (is there a useful middle ground between session 29's fully-plaintext
+  deflation and session 31's fully-encrypted, infeasible-here version?) started by finding a flaw in how
+  the question itself was framed, worth stating plainly rather than skipping past.
+Noticed: session 29's "plaintext deflation" step computes A_deflated = A - lambda1*outer(v1_hat,v1_hat)
+  directly on the plaintext numpy array A. But A was a plain Python variable in that script THE WHOLE TIME
+  -- it was never actually only available as ciphertext to begin with, so that mock challenge never modeled
+  the real FHE threat model (a server holding ONLY encrypted data, no access to a plaintext copy of A) at
+  all. The "methodological simplification" stated in session 29 (decrypt v1, recompute lambda1/A' in
+  plaintext) was, in a genuine deployment, actually decrypting the FULL MATRIX too (since forming A-... in
+  plaintext needs A in the clear) -- a much bigger exposure than the write-up described, and this had gone
+  unnoticed for three sessions (29, 30, 31) before being caught today.
+Taught/verified: designed and built the genuine missing middle ground once this was clear. The server
+  computes enc(A@v1) ITSELF (one more encrypted matmul, no client involvement needed) and sends only enc(v1)
+  and enc(Av1) -- two SMALL VECTORS, never A -- to the client. The client decrypts just these two vectors
+  (cheap) and computes lambda1=(v1.Av1)/(v1.v1) and v1_hat via ORDINARY PLAINTEXT DIVISION (trivial, since
+  dividing two known plaintext numbers needs no Newton-Raphson at all -- the expensive encrypted reciprocal
+  from sessions 30-31 was only needed because the DIVISION itself was being done under encryption; moving
+  the division to the client, who can divide floats directly, eliminates that entire cost). The client then
+  RE-ENCRYPTS only lambda1 (a scalar) and v1_hat (a small vector) and sends them back; the server forms
+  A' = enc(A) - enc(lambda1)*outer(enc(v1_hat)) entirely homomorphically -- A itself is NEVER decrypted at
+  any point.
+  Ran this full protocol end to end and it succeeded at n_mid=7, N=16384 -- the EXACT SAME modest budget
+  session 15/29 already used for power iteration alone, not the ~16-20 levels sessions 30-31 needed. Result:
+  decrypted A' matches the true deflated matrix with max error 0.306 (dominated by v1's own power-iteration
+  approximation error from only 4 iterations, not by anything new this protocol introduces). This is both
+  MORE private than session 29 (A is never exposed, only the small derived vectors v1 and Av1 are) and far
+  CHEAPER than session 31's fully-encrypted attempt (no NR reciprocal anywhere, since the one division
+  happens client-side on two plain floats).
+  The real lesson: the expensive part of sessions 30-31's fully-encrypted deflation was never the
+  "keep everything encrypted" goal itself -- it was specifically trying to do DIVISION under encryption via
+  NR, which is inherently costly (8+ levels). A client-aided protocol that moves just the division step
+  (and nothing else) to a brief, small-data client round trip sidesteps that cost entirely while keeping
+  the bulk of the computation (the matrix A, the actual sensitive data) encrypted throughout.
+Exercise: `backlog_review_20.py` in scratchpad (self-contained, not committed, per established practice).
+Asked: (1) is this client-aided pattern (move only operations with no cheap homomorphic form, like division
+  or comparison, to small, minimal-exposure round trips, keep everything else server-side and encrypted) a
+  generally reusable template worth applying retroactively to other sessions' designs -- e.g. the softmax
+  session's NR-based reciprocal, or the sign-comparator work, both of which assumed the WHOLE computation
+  needed to stay non-interactive -- and would revisiting either with this lens reveal similarly large,
+  previously-missed efficiency gains?; (2) all earlier carried-forward questions (backlog now 59, one
+  closed today, one new one above) remain open and carried forward without repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: a real, specific one worth naming precisely -- session 29's mock challenge was described as
+  having a "methodological simplification" (decrypting v1), when it had actually, silently, gone further
+  (requiring A itself in the clear) without that being noticed or stated for three consecutive sessions.
+  This is a case where a stated limitation was accepted without checking whether the ACTUAL script matched
+  the DESCRIBED limitation -- a gap between what was claimed and what was built that persisted across
+  multiple write-ups until today's question forced a closer look.
+Revisit next time: question (1) above (applying this same client-aided-minimal-exposure lens to the
+  softmax NR reciprocal and the sign-comparator work) is a promising, potentially high-value next direction.
+  Otherwise continue alternating backlog review with fresh FHERMA practice.
