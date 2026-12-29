@@ -6185,3 +6185,49 @@ Weak spots: a real, specific one worth naming precisely -- session 29's mock cha
 Revisit next time: question (1) above (applying this same client-aided-minimal-exposure lens to the
   softmax NR reciprocal and the sign-comparator work) is a promising, potentially high-value next direction.
   Otherwise continue alternating backlog review with fresh FHERMA practice.
+
+## 2026-12-29 -- FHERMA practice session 33: the client-aided lens generalizes -- softmax reciprocal needs 6 levels, not 14
+Directly tested yesterday's question #1: does the client-aided-minimal-exposure pattern (move only the
+  operation with no cheap homomorphic form -- division -- to a brief, small-data client round trip, keep
+  everything else encrypted) generalize beyond PCA deflation to the Dec-8 encrypted-softmax session's NR-
+  based reciprocal?
+Rebuilt that exact pipeline (same seed, same degree-4 Chebyshev exp fit, same test case) with ONE change:
+  after computing enc_sum_exp (the sum of the encrypted exponentials -- itself free, no division involved),
+  send ONLY that single scalar ciphertext to the client. Client decrypts it, computes 1/sum_exp via ordinary
+  float division (trivial), re-encrypts just that one number, sends it back; server multiplies
+  enc_exp * enc_recip to get softmax. No Newton-Raphson loop anywhere in this version.
+Taught/verified: this version succeeds at n_mid=6 (N=16384) -- the original Dec-8 NR-based build needed
+  n_mid=14 (and at N=32768, since it couldn't even fit at N=16384). More than a 2x reduction in level
+  budget. Accuracy is ALSO better, not just cheaper: max error 0.00008 here vs the original's 0.00637 --
+  because the division is now EXACT (limited only by CKKS's own fixed-point precision), not an NR
+  approximation truncated at 3 iterations for level-budget reasons. This confirms yesterday's hypothesis
+  decisively: the pattern generalizes, and the gain is of the SAME large magnitude found for PCA deflation
+  (there: infeasible single-circuit -> fits easily at stage-1's own budget; here: n_mid=14 -> n_mid=6, with
+  a precision improvement as a bonus rather than a tradeoff).
+  The exposure here (a single scalar, sum_exp, an aggregate of the exponentials -- not the original logits
+  or the individual exp values) is a similarly minimal, derived quantity to PCA's v1/Av1 vectors, consistent
+  with the same "expose only the small aggregate actually needed for the one division, nothing else" design
+  principle.
+Exercise: `mock_challenge_softmax_clientaided.py` in scratchpad (self-contained, not committed, per
+  established practice).
+Asked: (1) given this pattern has now paid off decisively TWICE (PCA deflation, softmax reciprocal), is it
+  worth a dedicated pass over EVERY division/reciprocal/comparison this cycle has built under full NR or
+  sign-iteration (the 1/sqrt layer-norm session, the sign-comparator-based 1-NN and k-means-tournament
+  sessions) specifically checking whether each one's "intermediate scalar" could be similarly minimal and
+  worth exposing via a brief client round trip, rather than continuing to treat each one as needing a fully
+  non-interactive circuit by default?; (2) does this generalize to the COMPARISON operations too (sign-
+  approximation work from sessions 19-28), or is comparison fundamentally different from division here --
+  since a comparison's result (a bit, revealing WHICH of two ciphertexts is smaller) may be considered more
+  sensitive to expose to a client than a reciprocal's result (a derived magnitude), meaning the same
+  "minimal exposure" framing might not justify exposing comparison outcomes the same way it justifies
+  exposing a sum or a reciprocal; (3) all earlier carried-forward questions (backlog now 61, two new ones
+  above) remain open and carried forward without repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: none new today -- a clean, decisive confirmation of yesterday's hypothesis, with the added
+  bonus of better accuracy rather than a pure cost tradeoff.
+Revisit next time: question (1) above (auditing every NR/reciprocal/comparison build this cycle for the
+  same pattern) is the natural, high-value next step, and question (2) (does minimal-exposure reasoning
+  apply differently to comparisons, which reveal an ORDERING rather than a magnitude) is a genuinely
+  important distinction to resolve before applying this lens uncritically everywhere. Otherwise continue
+  alternating backlog review with fresh FHERMA practice.
