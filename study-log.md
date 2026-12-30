@@ -6231,3 +6231,56 @@ Revisit next time: question (1) above (auditing every NR/reciprocal/comparison b
   apply differently to comparisons, which reveal an ORDERING rather than a magnitude) is a genuinely
   important distinction to resolve before applying this lens uncritically everywhere. Otherwise continue
   alternating backlog review with fresh FHERMA practice.
+
+## 2026-12-30 -- Backlog-review session 34: why the client-aided pattern does NOT transfer to comparisons
+Resolved yesterday's question #2 with a concrete mechanism, not just an abstract argument: does the client-
+  aided-minimal-exposure pattern (sessions 32-33, a clear win for PCA deflation and the softmax reciprocal)
+  apply the same way to the sign-approximation COMPARATOR work (sessions 19-28)?
+Confirmed the first concern directly: sending the raw normalized difference (d_b-d_a)/bound to the client
+  for a naive sign() lookup leaks far more than the comparator's own 1-bit output. Two test cases with
+  IDENTICAL comparator output ("a is smaller" in both) -- a close gap (diff=0.025) and a far gap
+  (diff=0.667) -- are trivially distinguishable from the raw value sent to the client, who learns the EXACT
+  exact numeric gap in each case, not just which side it falls on. This is a real, concrete leak beyond what
+  secure comparison is supposed to reveal (ideally just the 1 bit), unlike the reciprocal case where the
+  client legitimately needs the magnitude to compute 1/x -- that computation's whole PURPOSE is to reveal
+  (a function of) the magnitude, so there was nothing extra being leaked there.
+  Tested a natural-seeming mitigation -- run a FEW rounds of the encrypted sign iteration on the server
+  first (to push values toward +-1, hopefully compressing away distinguishing magnitude information) before
+  handing off to the client for a cheap final snap-to-sign. This FAILED, and in a genuinely informative way:
+  the gap between the two test cases' partially-converged values doesn't shrink early on, it GROWS -- from
+  0.64 (raw) up to a peak of 0.91 around rounds 2-3, only beginning to shrink back down after round ~9, and
+  not reaching genuine indistinguishability until round 13-14 -- essentially FULL convergence, the same
+  iteration count (and thus same level cost) as the fully-encrypted approach already used. There is no safe
+  partial-handoff point; the comparator's own mechanism (designed specifically to amplify small differences
+  toward the boundary) makes intermediate rounds MORE discriminating about relative magnitude than the raw
+  input, before it finally saturates.
+Taught/verified: this gives a precise, mechanistic answer to why reciprocal and comparison behave
+  differently under this pattern, not just "orderings feel more sensitive than magnitudes." A reciprocal
+  (1/x) is a smooth function that reveals exactly the information already inherent in x -- handing the
+  client x to compute 1/x leaks nothing beyond what x itself already carries. A sign-approximation
+  comparator is DELIBERATELY constructed to amplify small differences during its intermediate iterations
+  specifically so it can discriminate reliably at convergence -- which means any INTERMEDIATE state of that
+  iteration is, by the construction's own design goal, MORE informative about the relative magnitudes than
+  either the raw input or the final converged output. The client-aided pattern's win (sessions 32-33) relied
+  on the handed-off quantity being a clean, final, "nothing more to reveal" computation; comparison's
+  iterative process has no such clean intermediate point by construction.
+Exercise: `backlog_review_21.py` in scratchpad (self-contained, not committed, per established practice).
+Asked: (1) is there a genuinely different comparison PRIMITIVE (not the iterated-polynomial family used
+  throughout sessions 19-28) that could be client-aided safely -- e.g., if the server computes something
+  that's a function of the SIGN alone with no magnitude-revealing intermediate state (hard to construct
+  under CKKS's continuous arithmetic, but worth considering explicitly as a research question rather than
+  assuming it's impossible) -- or is comparison just fundamentally incompatible with any cheap client
+  round-trip shortcut under this scheme, full stop?; (2) all earlier carried-forward questions (backlog now
+  63, one closed today, one new one above) remain open and carried forward without repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: none new today -- today's own first proposed mitigation (partial pre-convergence) was tested
+  immediately and found to fail in an informative, not just inconclusive, way, consistent with this week's
+  practice of testing a hypothesis as soon as it's proposed rather than letting it sit as an assumed-good
+  idea.
+Revisit next time: question (1) above (is there any client-aided-compatible comparison primitive at all) is
+  a genuinely open and interesting question if this thread continues -- though the mechanistic finding today
+  suggests the honest answer may be "no, not under this general family of iterated comparators." Otherwise
+  continue alternating backlog review with fresh FHERMA practice -- the client-aided-pattern investigation
+  (sessions 32-34) feels reasonably complete now, with a clear positive case (division/reciprocal) and a
+  clear, well-understood negative case (iterated comparison) established.
