@@ -6284,3 +6284,36 @@ Revisit next time: question (1) above (is there any client-aided-compatible comp
   continue alternating backlog review with fresh FHERMA practice -- the client-aided-pattern investigation
   (sessions 32-34) feels reasonably complete now, with a clear positive case (division/reciprocal) and a
   clear, well-understood negative case (iterated comparison) established.
+
+## 2026-12-31 -- FHERMA practice session 35: encrypted logistic regression inference
+Pivoted to fresh FHERMA practice on a genuinely new named classifier this cycle: encrypted logistic
+  regression (z = w.x + b, prediction = sigmoid(z) via a degree-7 Chebyshev-fit polynomial), distinct from
+  session 17's generic 2-layer MLP (which used a square activation, not the standard sigmoid classifier
+  that logistic regression actually is). Reuses this engagement's long-established Chebyshev-fitting
+  technique from early in the cycle, applied here as a complete, named end-to-end classifier for the first
+  time.
+Hit two real, quickly-fixed bugs: (1) context size exceeded N=16384's 438-bit security ceiling at the
+  n_mid values first tried, fixed by moving to N=32768; (2) `.sum()` on a CKKSVector needs galois keys for
+  the underlying rotations, which were not generated in the first draft -- fixed by adding
+  `generate_galois_keys()`.
+Taught/verified: ran a batch of 6 test points through the full pipeline (dot product + bias, normalize,
+  degree-7 Horner sigmoid) and found consistent success at n_mid=11, 10, and 9 (all N=32768), each giving
+  max error ~0.0056 against the true sigmoid predictions -- notably BETTER than the Chebyshev fit's own
+  max fit error (0.0107), plausible since the specific test points' z-values happened to land where the fit
+  is more accurate, not evidence of a problem. n_mid=8 hit the same galois-key memory-stacking issue this
+  week has already characterized thoroughly (several contexts built in one process without cleanup) --
+  not pursued further since the minimal PRACTICAL budget (n_mid=9) was already established cleanly.
+Exercise: `mock_challenge_logreg.py` in scratchpad (self-contained, not committed, per established
+  practice).
+Asked: (1) would a FHERMA submission scoring on accuracy specifically benefit from a HIGHER-degree sigmoid
+  fit (reducing the 0.0107 ceiling further) given this circuit's actual level cost (9: 1+1+7) leaves real
+  margin before even N=16384's ceiling, let alone N=32768's -- worth checking the fit-error-vs-degree curve
+  directly rather than assuming degree 7 (reused from an earlier session) is the right choice for THIS
+  specific domain/bound combination; (2) all earlier carried-forward questions (backlog now 64, one new one
+  above) remain open and carried forward without repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: none new today -- two ordinary, quickly-diagnosed API/config bugs, not a conceptual error.
+Revisit next time: question (1) above (checking whether a higher-degree fit is worth the still-available
+  level margin) is a quick, cheap follow-up if logistic regression work continues. Otherwise continue
+  alternating backlog review with fresh FHERMA practice.
