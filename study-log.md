@@ -6317,3 +6317,38 @@ Weak spots: none new today -- two ordinary, quickly-diagnosed API/config bugs, n
 Revisit next time: question (1) above (checking whether a higher-degree fit is worth the still-available
   level margin) is a quick, cheap follow-up if logistic regression work continues. Otherwise continue
   alternating backlog review with fresh FHERMA practice.
+
+## 2027-01-01 -- Backlog-review session 36: higher-degree sigmoid fit is worth it, and even degrees are pure waste
+Resolved yesterday's question #1 -- is a higher-degree sigmoid fit worth the available level margin in the
+  logistic regression circuit?
+Checked the fit-error-vs-degree curve directly on the exact domain used yesterday ([-5.5,5.5], the actual
+  bound for this problem's w.x+b range) rather than assuming degree 7 (reused from an earlier session) was
+  the right choice here. Found a clean, useful pattern: EVEN degrees give EXACTLY the same fit error as the
+  odd degree just below them (degree 6 = degree 5's 0.0281; degree 8 = degree 7's 0.0107; degree 10 = degree
+  9's 0.0040; degree 14 = degree 13's 0.00052; degree 16 = degree 15's 0.00019) -- because sigmoid(z)-0.5 is
+  an ODD function, so its Chebyshev expansion has no even-order terms, meaning an even-degree fit pays for
+  an extra Horner level (an extra real, measured level cost) for ZERO accuracy improvement over the odd
+  degree beneath it. A concrete, generally-reusable rule for this entire engagement's many Chebyshev-fit
+  sessions: always pick odd degree when fitting an odd (or odd-symmetric, like sigmoid-0.5) target function.
+Taught/verified: tested degree-13 (odd, picked specifically to avoid the degree-14 waste) under real
+  encryption. Fit error alone drops to 0.000520 (vs degree-7's 0.010699, a ~20x improvement on paper).
+  Ran the full circuit (dot product + bias, normalize, degree-13 Horner) at n_mid=15 (still comfortably
+  under N=32768's ~19-level ceiling) -- SUCCESS, max err=0.000202 against the true sigmoid predictions, a
+  ~28x improvement over yesterday's degree-7 result (0.0056) for only 4 more levels (15 vs 9). This
+  confirms the level margin flagged yesterday was genuinely worth spending -- not a marginal, not-worth-the-
+  complexity improvement, but a decisive, clearly worthwhile one given how cheap it was to obtain.
+Exercise: `backlog_review_22.py` in scratchpad (self-contained, not committed, per established practice).
+Asked: (1) should this "even degrees are wasted for odd/odd-symmetric targets" finding be checked against
+  this cycle's OTHER Chebyshev-fit sessions (the original sigmoid fits from early in the engagement, the
+  exp fits in the softmax sessions, the inverse-sqrt fits in layer norm) to see if any of them used an even
+  degree unnecessarily, representing a free, already-available efficiency gain sitting unexploited in
+  already-built circuits?; (2) all earlier carried-forward questions (backlog now 65, one closed today, one
+  new one above) remain open and carried forward without repeating them here.
+Answers: pending (Parth has not engaged with any reasoning question across either cycle of this engagement;
+  noted honestly rather than blocking, per standing practice).
+Weak spots: yesterday's session reused "degree 7" from an earlier session without checking whether it was
+  actually well-chosen for the SPECIFIC domain/function combination at hand -- a small instance of carrying
+  forward a parameter choice by habit rather than by verification, caught today rather than left unexamined.
+Revisit next time: question (1) above (auditing past sessions for unexploited even-degree waste) is a
+  quick, potentially valuable sweep if this thread continues. Otherwise continue alternating backlog review
+  with fresh FHERMA practice.
